@@ -1,4 +1,4 @@
-import axios from '@/config/Axios'
+import axios from '@/config/axios'
 import khachHangService from '@/service/khachHangService'
 
 const API_URL = '/phieu-giam-gia'
@@ -34,7 +34,7 @@ const tinhTrangThaiHienThi = (ngayBatDau, ngayKetThuc) => {
  * Helper: Kiểm tra phiếu có hiệu lực thực tế không
  */
 const isHieuLucThucTe = (phieu) => {
-  if (!phieu || phieu.trang_thai !== 1) return false
+  if (!phieu || phieu.trang_thai !== 2) return false
 
   const today = new Date().setHours(0, 0, 0, 0)
   const start = new Date(phieu.ngay_bat_dau).setHours(0, 0, 0, 0)

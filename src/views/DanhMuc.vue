@@ -26,6 +26,7 @@ import LocDanhMuc from '@/components/danhmuc/LocDanhMuc.vue'
 import TableDanhMuc from '@/components/danhmuc/TableDanhMuc.vue'
 import ThemDanhMuc from '@/components/danhmuc/ThemDanhMuc.vue'
 import ChiTietDanhMuc from '@/components/danhmuc/ChiTietDanhMuc.vue'
+
 const danhMuc = ref([])
 const showModal = ref(false)
 const currentDanhMuc = ref(null)
@@ -35,10 +36,16 @@ const filters = ref({
   trangThai: '',
 })
 
+// Lấy token từ localStorage
+const token = localStorage.getItem('token')
+if (!token) console.warn('❌ Token không tồn tại. Bạn cần đăng nhập!')
+
 // 🟢 Lấy dữ liệu danh mục
 const fetchDanhMuc = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/danh-muc')
+    const res = await axios.get('http://localhost:5000/api/danh-muc', {
+      headers: { Authorization: `Bearer ${token}` } // ✅ Gửi token
+    })
     danhMuc.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy danh mục:', err)
@@ -87,7 +94,7 @@ const resetFilter = () => {
   filters.value = { maDanhMuc: '', tenDanhMuc: '', trangThai: '' }
 }
 
-// 💾 Thêm / sửa danh mục
+// 💾 Thêm / sửa danh mục với token
 const saveDanhMuc = async (data) => {
   try {
     if (!data.ma_danh_muc?.trim() || !data.ten_danh_muc?.trim()) {
@@ -101,10 +108,14 @@ const saveDanhMuc = async (data) => {
     }
 
     if (data.id) {
-      await axios.put(`http://localhost:5000/api/danh-muc/${data.id}`, payload)
+      await axios.put(`http://localhost:5000/api/danh-muc/${data.id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` } // ✅ Gửi token
+      })
       alert('✅ Cập nhật danh mục thành công!')
     } else {
-      await axios.post('http://localhost:5000/api/danh-muc', payload)
+      await axios.post('http://localhost:5000/api/danh-muc', payload, {
+        headers: { Authorization: `Bearer ${token}` } // ✅ Gửi token
+      })
       alert('✅ Thêm danh mục mới thành công!')
     }
 
@@ -120,7 +131,9 @@ const detailDanhMuc = ref(null)
 
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/danh-muc/${id}`)
+    const res = await axios.get(`http://localhost:5000/api/danh-muc/${id}`, {
+      headers: { Authorization: `Bearer ${token}` } // ✅ Gửi token
+    })
     detailDanhMuc.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -128,6 +141,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .category-page {

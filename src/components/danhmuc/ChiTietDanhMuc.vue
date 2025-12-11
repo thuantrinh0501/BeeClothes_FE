@@ -21,9 +21,12 @@
           <p>
             <strong>Trạng thái:</strong>
             <span
-              :class="['fw-semibold', category.trang_thai == 1 ? 'text-success' : 'text-danger']"
+              :class="[
+                'fw-semibold',
+                category.trang_thai === 'Đang sử dụng' ? 'text-success' : 'text-danger',
+              ]"
             >
-              {{ category.trang_thai == 1 ? 'Đang sử dụng' : 'Ngừng sử dụng' }}
+              {{ category.trang_thai }}
             </span>
           </p>
         </div>

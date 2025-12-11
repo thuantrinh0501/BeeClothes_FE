@@ -42,6 +42,12 @@ import DeTailSanPham from '@/components/sanpham/DeTailSanPham.vue'
 
 const router = useRouter()
 
+// ================= TOKEN =================
+const token = localStorage.getItem('token')
+const axiosConfig = {
+  headers: { Authorization: `Bearer ${token}` },
+}
+
 // ===== STATE =====
 const products = ref([])
 const showModal = ref(false)
@@ -61,7 +67,7 @@ const detailSanPham = ref(null)
 // ===== LẤY DỮ LIỆU =====
 const fetchProducts = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/products')
+    const res = await axios.get('http://localhost:5000/api/products', axiosConfig)
     products.value = res.data
   } catch (err) {
     console.error(err)
@@ -132,7 +138,7 @@ const onSaveProduct = (product) => {
 const deleteProduct = async (product) => {
   if (!confirm(`Bạn có chắc muốn xóa "${product.ten_san_pham}"?`)) return
   try {
-    await axios.delete(`http://localhost:5000/api/products/${product.id}`)
+    await axios.delete(`http://localhost:5000/api/products/${product.id}`, axiosConfig)
     products.value = products.value.filter((p) => p.id !== product.id)
   } catch (err) {
     console.error(err)
@@ -147,7 +153,7 @@ const resetFilter = () => {
 // ===== XEM CHI TIẾT =====
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/products/chi-tiet-mau/${id}`)
+    const res = await axios.get(`http://localhost:5000/api/products/chi-tiet-mau/${id}`, axiosConfig)
     detailSanPham.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -157,6 +163,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {

@@ -105,6 +105,10 @@ watch(
 
 const selectedItems = ref([]),
   loadingStatus = ref([])
+
+const token = localStorage.getItem('token')
+if (!token) console.warn('❌ Token không tồn tại. Bạn cần đăng nhập!')
+
 const toggleSelection = (id) => {
   const idx = selectedItems.value.indexOf(id)
   idx > -1 ? selectedItems.value.splice(idx, 1) : selectedItems.value.push(id)
@@ -120,14 +124,17 @@ const toggleSelectAll = (e) => {
   selectedItems.value = e.target.checked ? localItems.value.map((i) => i.id) : []
 }
 
+// 🟡 Toggle trạng thái với token
 const toggleStatus = async (item) => {
   if (!item?.id || loadingStatus.value.includes(item.id)) return
   const newStatus = item.trang_thai === 'Đang sử dụng' ? 'Ngừng sử dụng' : 'Đang sử dụng'
   loadingStatus.value.push(item.id)
   try {
-    await axios.patch(`http://localhost:5000/api/chat-lieu/${item.id}/status`, {
-      trang_thai: newStatus,
-    })
+    await axios.patch(
+      `http://localhost:5000/api/chat-lieu/${item.id}/status`,
+      { trang_thai: newStatus },
+      { headers: { Authorization: `Bearer ${token}` } } // ✅ Gửi token
+    )
     item.trang_thai = newStatus
   } catch (err) {
     console.error('❌ Cập nhật thất bại', err)
@@ -157,6 +164,7 @@ const nextPage = () => {
   if (currentPage.value < totalPages.value) currentPage.value++
 }
 </script>
+
 
 <style scoped>
 .btn-toggle {

@@ -1,213 +1,206 @@
 <template>
   <header class="main-header" :style="{ left: sidebarCollapsed ? '70px' : '240px' }">
-    <!-- TIÊU ĐỀ TRANG -->
-    <div class="page-title">
-      {{ pageTitle }}
-    </div>
+    <div class="page-title">{{ pageTitle }}</div>
 
-    <!-- HEADER RIGHT -->
     <div class="header-right">
       <i class="fas fa-bell notification-icon" @click="showToast('Chưa có thông báo mới nha boss! 🔔')"></i>
 
-      <!-- USER PROFILE DROPDOWN -->
-      <div class="user-dropdown" @click.stop="toggleDropdown">
+      <div class="user-dropdown" @click="showUserInfoModal">
         <div class="user-profile">
-          <img 
-            :src="userAvatar" 
-            alt="Avatar" 
-            class="user-avatar"
-            @error="handleAvatarError"
-          />
+          <img :src="userAvatar" alt="Avatar" class="user-avatar" @error="handleAvatarError" />
           <div class="user-info">
             <span class="user-name">{{ userName }}</span>
             <span class="user-role-badge">{{ userRole }}</span>
           </div>
-          <i class="fas fa-caret-down dropdown-arrow" :class="{ 'rotated': isDropdownOpen }"></i>
-        </div>
-
-        <!-- Dropdown Menu -->
-        <div v-if="isDropdownOpen" class="dropdown-menu" @click.stop>
-          <div class="dropdown-header">
-            <img :src="userAvatar" alt="Avatar" class="dropdown-avatar" @error="handleAvatarError" />
-            <div>
-              <div class="dropdown-name">{{ userName }}</div>
-              <div class="dropdown-role">{{ userRole }}</div>
-            </div>
-          </div>
-          <div class="dropdown-divider"></div>
-          <div class="dropdown-item" @click="confirmLogout">
-            <i class="fas fa-sign-out-alt"></i> Đăng xuất
-          </div>
         </div>
       </div>
     </div>
+
+    <!-- ✅ MODAL THÔNG TIN USER -->
+    <Teleport to="body">
+      <Transition name="modal">
+        <div v-if="showModal" class="modal-overlay" @click="closeModal">
+          <div class="modal-container" @click.stop>
+            <!-- Header -->
+            <div class="modal-header">
+              <img :src="userAvatar" alt="Avatar" class="modal-avatar" @error="handleAvatarError" />
+              <div class="modal-header-info">
+                <h3>{{ userName }}</h3>
+                <span class="modal-role-badge">{{ userRole }}</span>
+              </div>
+              <button class="modal-close" @click="closeModal">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <!-- Body - Thông tin chi tiết -->
+            <div class="modal-body">
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-envelope"></i>
+                  <span>Email</span>
+                </div>
+                <div class="info-value">{{ userEmail }}</div>
+              </div>
+
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-user"></i>
+                  <span>Họ tên</span>
+                </div>
+                <div class="info-value">{{ userName }}</div>
+              </div>
+
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-venus-mars"></i>
+                  <span>Giới tính</span>
+                </div>
+                <div class="info-value">{{ userGender }}</div>
+              </div>
+
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-shield-alt"></i>
+                  <span>Vai trò</span>
+                </div>
+                <div class="info-value">{{ userRole }}</div>
+              </div>
+
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-phone"></i>
+                  <span>Số điện thoại</span>
+                </div>
+                <div class="info-value">{{ userPhone }}</div>
+              </div>
+
+              <div class="info-row">
+                <div class="info-label">
+                  <i class="fas fa-id-card"></i>
+                  <span>Mã nhân viên</span>
+                </div>
+                <div class="info-value">{{ userCode }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </header>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import Swal from 'sweetalert2'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
-// === USER STATE ===
-const user = ref(null)
-const role = ref('')
+// ===== STORE =====
+const authStore = useAuthStore()
 
-const updateUser = () => {
-  console.log('🔄 === UPDATING USER FROM LOCALSTORAGE ===')
-  const stored = localStorage.getItem('user')
-  const storedRole = localStorage.getItem('role')
-  
-  console.log('Raw user:', stored)
-  console.log('Raw role:', storedRole)
-  
-  user.value = stored ? JSON.parse(stored) : null
-  role.value = storedRole || ''
-  
-  console.log('Parsed user:', user.value)
-  console.log('Role:', role.value)
-  console.log('tenNhanVien:', user.value?.tenNhanVien)
-  console.log('anhNhanVien:', user.value?.anhNhanVien)
-}
+const user = computed(() => authStore.getUser || null)
+const role = computed(() => authStore.getRole || '')
 
-// Cập nhật ngay + khi login/logout
-onMounted(() => {
-  console.log('🚀 Header mounted - loading user data')
-  updateUser()
-  window.addEventListener('auth-change', updateUser)
-})
+// ===== USER INFO =====
+const userName = computed(() => user.value?.tenNhanVien || user.value?.hoTen || 'Nhân viên')
+const userEmail = computed(() => user.value?.email || 'Chưa có email')
+const userPhone = computed(() => user.value?.soDienThoai || user.value?.so_dien_thoai || 'Chưa có SĐT')
+const userCode = computed(() => user.value?.maNhanVien || user.value?.ma_nhan_vien || 'Chưa có mã')
 
-onUnmounted(() => {
-  window.removeEventListener('auth-change', updateUser)
-})
-
-// === TÊN HIỂN THỊ ===
-const userName = computed(() => {
-  const name = user.value?.tenNhanVien || user.value?.hoTen || 'Nhân viên'
-  console.log('📝 userName computed:', name)
-  return name
-})
-
-// === ROLE TIẾNG VIỆT ===
 const userRole = computed(() => {
-  console.log('👤 Checking role:', role.value)
-  
-  // ✅ Xử lý tất cả các trường hợp role
-  const currentRole = role.value?.toUpperCase() || ''
-  
-  switch (currentRole) {
+  const r = role.value?.toUpperCase() || ''
+  switch (r) {
     case 'QUAN_TRI':
     case 'QUẢN TRỊ':
     case 'ADMIN':
       return 'Quản trị viên'
-      
     case 'QUAN_LY':
     case 'QUẢN LÝ':
     case 'MANAGER':
       return 'Quản lý'
-      
     case 'NHAN_VIEN':
     case 'NHÂN VIÊN':
     case 'STAFF':
     case 'EMPLOYEE':
       return 'Nhân viên'
-      
     default:
       return 'Nhân viên'
   }
 })
 
-// === AVATAR MẶC ĐỊNH ===
-const defaultAvatar = computed(() => {
-  const name = userName.value
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=ffd600&color=333&bold=true&size=128`
+const userGender = computed(() => {
+  if (!user.value) return 'Chưa xác định'
+
+  // Lấy tất cả key của user
+  const keys = Object.keys(user.value)
+
+  // Tìm key khả dĩ chứa giới tính
+  const genderKey = keys.find(k => k.toLowerCase().includes('gioi') && k.toLowerCase().includes('tinh'))
+  if (!genderKey) return 'Chưa xác định'
+
+  const gt = user.value[genderKey]
+
+  // Chuyển đổi value sang số nếu cần
+  const val = typeof gt === 'string' ? gt.toLowerCase() : gt
+
+  if (val === 1 || val === '1' || val === true || val === 'true') return 'Nam'
+  if (val === 0 || val === '0' || val === false || val === 'false') return 'Nữ'
+
+  return 'Chưa xác định'
 })
 
-const userAvatar = ref('')
+
+// ===== AVATAR =====
+const defaultAvatar = computed(() => `https://ui-avatars.com/api/?name=${encodeURIComponent(userName.value)}&background=ffd600&color=333&bold=true&size=128`)
+const userAvatar = ref(defaultAvatar.value)
 
 const updateAvatar = () => {
-  console.log('🖼️ === UPDATING AVATAR ===')
-  console.log('Current user:', user.value)
-  
-  if (!user.value) {
-    console.log('⚠️ No user data')
-    userAvatar.value = defaultAvatar.value
-    return
-  }
-
-  // Kiểm tra tất cả field có thể chứa ảnh
-  const avatarFile = user.value.anhNhanVien || 
-                     user.value.anh_nhan_vien || 
-                     user.value.anhDaiDien || 
-                     user.value.avatar || 
-                     user.value.photoURL
-
-  console.log('Avatar file:', avatarFile)
-
-  if (avatarFile && avatarFile.trim() !== '' && avatarFile !== 'null' && avatarFile !== null) {
-    userAvatar.value = `http://localhost:8080/uploads/${avatarFile.trim()}`
-    console.log('✅ Ảnh backend:', userAvatar.value)
-  } else {
-    userAvatar.value = defaultAvatar.value
-    console.log('⚠️ Dùng avatar mặc định')
-  }
+  if (!user.value) { userAvatar.value = defaultAvatar.value; return }
+  const avatarFile = user.value.anhNhanVien || user.value.anh_nhan_vien || user.value.anhDaiDien || user.value.avatar || user.value.photoURL
+  userAvatar.value = avatarFile ? `http://localhost:8080/uploads/nhanvien/${avatarFile}` : defaultAvatar.value
 }
 
-// Watch để cập nhật realtime
-watch(user, () => {
-  console.log('👁️ User changed, updating avatar')
-  updateAvatar()
-}, { deep: true, immediate: true })
+watch(user, updateAvatar, { deep: true, immediate: true })
 
-watch(userName, () => {
-  if (!userAvatar.value.includes('uploads')) {
-    console.log('👁️ UserName changed, updating default avatar')
-    userAvatar.value = defaultAvatar.value
-  }
-})
+const handleAvatarError = () => userAvatar.value = defaultAvatar.value
 
-// Xử lý lỗi load ảnh
-const handleAvatarError = (e) => {
-  console.log('❌ Avatar load error:', e.target.src)
-  userAvatar.value = defaultAvatar.value
-}
-
-// === SIDEBAR ===
+// ===== SIDEBAR =====
 const sidebarCollapsed = ref(true)
-const handleSidebarState = (e) => {
-  sidebarCollapsed.value = e.detail.collapsed
-}
+const handleSidebarState = e => sidebarCollapsed.value = e.detail.collapsed
 onMounted(() => window.addEventListener('sidebar-state', handleSidebarState))
 onUnmounted(() => window.removeEventListener('sidebar-state', handleSidebarState))
 
-// === TIÊU ĐỀ ===
+// ===== PAGE TITLE =====
 const pageTitle = computed(() => route.meta?.title || route.name || 'Dashboard')
 
-// === DROPDOWN ===
-const isDropdownOpen = ref(false)
-const toggleDropdown = () => {
-  isDropdownOpen.value = !isDropdownOpen.value
+// ===== MODAL =====
+const showModal = ref(false)
+
+const showUserInfoModal = () => {
+  showModal.value = true
 }
 
-// Đóng khi click ngoài
-const closeDropdown = (e) => {
-  if (!e.target.closest('.user-dropdown')) {
-    isDropdownOpen.value = false
-  }
+const closeModal = () => {
+  showModal.value = false
 }
-onMounted(() => document.addEventListener('click', closeDropdown))
-onUnmounted(() => document.removeEventListener('click', closeDropdown))
 
-// === TOAST & LOGOUT ===
-const showToast = (msg) => toast.info(msg)
+// ===== NAVIGATE TO PROFILE =====
+const goToProfile = () => {
+  closeModal()
+  router.push('/profile')
+}
+
+// ===== TOAST & LOGOUT =====
+const showToast = msg => toast.info(msg)
 
 const confirmLogout = async () => {
-  isDropdownOpen.value = false
+  closeModal()
   const result = await Swal.fire({
     title: 'Đăng xuất ngay?',
     text: "Bạn sẽ phải đăng nhập lại!",
@@ -219,16 +212,10 @@ const confirmLogout = async () => {
     cancelButtonText: 'Hủy',
     reverseButtons: true
   })
-
   if (result.isConfirmed) {
-    localStorage.clear()
+    authStore.clearAuth()
     window.dispatchEvent(new Event('auth-change'))
-    await Swal.fire({ 
-      title: 'Đã đăng xuất!', 
-      icon: 'success', 
-      timer: 1500, 
-      showConfirmButton: false 
-    })
+    await Swal.fire({ title: 'Đã đăng xuất!', icon: 'success', timer: 1500, showConfirmButton: false })
     router.push('/')
   }
 }
@@ -282,7 +269,6 @@ const confirmLogout = async () => {
 }
 
 .user-dropdown {
-  position: relative;
   cursor: pointer;
 }
 
@@ -290,7 +276,6 @@ const confirmLogout = async () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.5);
   padding: 6px 14px;
   border-radius: 30px;
   font-weight: 600;
@@ -300,7 +285,7 @@ const confirmLogout = async () => {
 }
 
 .user-profile:hover {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.3);
   transform: translateY(-1px);
 }
 
@@ -313,7 +298,6 @@ const confirmLogout = async () => {
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-/* ✅ THÊM CSS CHO USER INFO */
 .user-info {
   display: flex;
   flex-direction: column;
@@ -328,7 +312,6 @@ const confirmLogout = async () => {
   color: #333;
 }
 
-/* ✅ BADGE HIỂN THỊ ROLE */
 .user-role-badge {
   font-size: 10px;
   font-weight: 500;
@@ -339,81 +322,195 @@ const confirmLogout = async () => {
   line-height: 1;
 }
 
-.dropdown-arrow {
-  font-size: 12px;
-  transition: transform 0.3s ease;
-  margin-left: 4px;
-}
-
-.dropdown-arrow.rotated {
-  transform: rotate(180deg);
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: 100%;
+/* ===== MODAL STYLES ===== */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
   right: 0;
-  background: white;
-  min-width: 220px;
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  margin-top: 8px;
-  overflow: hidden;
-  animation: dropdownSlide 0.3s ease;
-  z-index: 1050;
-}
-
-@keyframes dropdownSlide {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.dropdown-header {
-  padding: 16px;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.modal-container {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.modal-header {
   background: linear-gradient(135deg, #ffd600, #f0a500);
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+
+.modal-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header-info {
+  flex: 1;
+}
+
+.modal-header-info h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
   color: #333;
 }
 
-.dropdown-avatar {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid white;
-}
-
-.dropdown-name {
-  font-weight: 700;
-  font-size: 15px;
-}
-
-.dropdown-role {
+.modal-role-badge {
+  display: inline-block;
+  margin-top: 6px;
   font-size: 12px;
-  opacity: 0.9;
+  font-weight: 600;
+  color: #333;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 4px 12px;
+  border-radius: 12px;
 }
 
-.dropdown-divider {
-  height: 1px;
-  background: #e5e7eb;
-  margin: 8px 0;
-}
-
-.dropdown-item {
-  padding: 12px 16px;
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.3);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: #dc2626;
-  font-weight: 600;
+  justify-content: center;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s;
+  color: #333;
+  font-size: 16px;
 }
 
-.dropdown-item:hover {
-  background: #fee2e2;
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.6);
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: #666;
+  font-size: 14px;
+}
+
+.info-label i {
+  width: 20px;
+  text-align: center;
+  color: #ffd600;
+}
+
+.info-value {
+  font-weight: 600;
+  color: #333;
+  font-size: 14px;
+  text-align: right;
+}
+
+.modal-footer {
+  padding: 20px 24px;
+  background: #f9fafb;
+  display: flex;
+  gap: 12px;
+}
+
+.btn-profile,
+.btn-logout {
+  flex: 1;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.btn-profile {
+  background: #ffd600;
+  color: #333;
+}
+
+.btn-profile:hover {
+  background: #f0a500;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 214, 0, 0.4);
+}
+
+.btn-logout {
+  background: #dc2626;
+  color: white;
+}
+
+.btn-logout:hover {
+  background: #b91c1c;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+}
+
+/* ===== MODAL ANIMATION ===== */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.modal-enter-active .modal-container,
+.modal-leave-active .modal-container {
+  transition: transform 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-from .modal-container,
+.modal-leave-to .modal-container {
+  transform: scale(0.9) translateY(-20px);
 }
 
 @media (max-width: 768px) {
@@ -421,6 +518,14 @@ const confirmLogout = async () => {
   .page-title { font-size: 14px; padding-left: 10px; }
   .user-name { display: none; }
   .user-role-badge { display: none; }
-  .dropdown-menu { right: -50px; min-width: 180px; }
+  
+  .modal-container {
+    max-width: 100%;
+    margin: 0 10px;
+  }
+  
+  .modal-footer {
+    flex-direction: column;
+  }
 }
 </style>

@@ -1,4 +1,4 @@
-<template>
+<!-- <template>
   <div class="container mt-4">
     <h2 class="mb-4 text-primary">Danh Sách Khách Hàng</h2>
 
@@ -138,4 +138,4 @@ export default {
 .badge {
   font-size: 0.85rem;
 }
-</style>
+</style> -->

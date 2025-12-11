@@ -13,8 +13,13 @@
           <p><strong>Tên nhà sản xuất: </strong> {{ producer.ten_nha_san_xuat }}</p>
           <p>
             <strong>Trạng thái: </strong>
-            <span :class="producer.trang_thai == 1 ? 'text-success' : 'text-danger'">
-              {{ producer.trang_thai == 1 ? 'Đang sử dụng' : 'Ngừng sử dụng' }}
+            <span
+              :class="[
+                'fw-semibold',
+                producer.trang_thai === 'Đang sử dụng' ? 'text-success' : 'text-danger',
+              ]"
+            >
+              {{ producer.trang_thai }}
             </span>
           </p>
         </div>

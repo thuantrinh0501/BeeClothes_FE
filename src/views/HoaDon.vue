@@ -21,6 +21,7 @@
       @update:page-size="pageSize = $event"
       @update:tab="handleTabChange"
       @toggle-chi-tiet="handleToggleChiTiet"
+      @update-items="handleUpdateItems"
     />
 
     <!-- Modal thêm -->
@@ -50,6 +51,9 @@ import ImportExcelModal from '@/components/hoadon/ImportExcelModal.vue'
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+
+// ================== TOKEN ==================
+const token = localStorage.getItem('token')
 
 // ================== STATE ==================
 const totalPages = ref(1)
@@ -89,7 +93,10 @@ const fetchHoaDon = async () => {
     if (!params.trangThai) delete params.trangThai
     else params.trangThai = params.trangThai === 'true' ? 1 : 0
 
-    const res = await axios.get('http://localhost:5000/api/hoa-don', { params })
+    const res = await axios.get('http://localhost:5000/api/hoa-don', {
+      params,
+      headers: { Authorization: `Bearer ${token}` },
+    })
     if (isMounted.value) {
       hoaDons.value = res.data.content.map((hd) => ({
         ...hd,
@@ -118,7 +125,9 @@ watch(
 const fetchHoaDonById = async (id) => {
   if (!isMounted.value) return
   try {
-    const res = await axios.get(`http://localhost:5000/api/hoa-don/chi-tiet/${id}`)
+    const res = await axios.get(`http://localhost:5000/api/hoa-don/chi-tiet/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     if (isMounted.value) {
       currentHoaDon.value = res.data.hoaDon || null
       currentHoaDon.value.hoaDonChiTietList = res.data.hoaDonChiTietList || []
@@ -132,7 +141,11 @@ const fetchHoaDonById = async (id) => {
 // ================== TOGGLE CHI TIẾT ==================
 const handleToggleChiTiet = async (hoaDon) => {
   try {
-    await axios.post(`http://localhost:5000/api/hoa-don/chi-tiet/toggle/${hoaDon.id}`)
+    await axios.post(
+      `http://localhost:5000/api/hoa-don/chi-tiet/toggle/${hoaDon.id}`,
+      {},
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
     hoaDon.chi_tiet_active = !hoaDon.chi_tiet_active
     toast.success('Cập nhật trạng thái chi tiết thành công!')
   } catch (err) {
@@ -168,7 +181,9 @@ const onSaveHoaDon = async (hoaDon) => {
       tong_tien: 100000,
       nguoi_tao_hoa_don: 'Admin',
     }
-    const res = await axios.post('http://localhost:5000/api/hoa-don', payload)
+    const res = await axios.post('http://localhost:5000/api/hoa-don', payload, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     hoaDons.value.unshift(res.data)
     toast.success('Thêm hóa đơn thành công!')
     closeAddModal()
@@ -184,7 +199,9 @@ const importExcel = async (file) => {
   try {
     const formData = new FormData()
     formData.append('file', file)
-    await axios.post('http://localhost:5000/api/hoa-don/import-excel', formData)
+    await axios.post('http://localhost:5000/api/hoa-don/import-excel', formData, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     toast.success('Nhập Excel thành công!')
     closeImportModal()
     fetchHoaDon()
@@ -196,6 +213,7 @@ const exportExcel = async () => {
   try {
     const res = await axios.get('http://localhost:5000/api/hoa-don/export-excel', {
       responseType: 'blob',
+      headers: { Authorization: `Bearer ${token}` },
     })
     const url = window.URL.createObjectURL(new Blob([res.data]))
     const link = document.createElement('a')
@@ -256,7 +274,16 @@ onMounted(() => {
 onUnmounted(() => {
   isMounted.value = false
 })
+
+function handleUpdateItems(payload) {
+  // payload = { id, trang_thai }
+  const idx = allData.value.findIndex((i) => i.id === payload.id)
+  if (idx !== -1) {
+    allData.value[idx].trang_thai = payload.trang_thai
+  }
+}
 </script>
+
 
 <style scoped>
 .hoa-don-page {

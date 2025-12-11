@@ -1,5 +1,5 @@
 // src/services/khachHangService.js
-import axios from '@/config/Axios'
+import axios from '@/config/axios'
 
 const API_URL = '/khach-hang' // Đảm bảo khớp với Controller
 

@@ -5,7 +5,6 @@
       <h5 class="fw-bold mb-0 ms-2">- {{ tenSanPham }}</h5>
     </div>
 
-    <!-- Table -->
     <table class="table table-bordered align-middle text-center">
       <thead class="table-light">
         <tr>
@@ -44,32 +43,37 @@
           <td>{{ bt.so_luong }}</td>
           <td>{{ formatPrice(bt.gia_ban) }}</td>
 
-          <!-- 🟢 Trạng thái tự động theo số lượng -->
           <td>
             <span
               :class="[
                 'badge px-3 py-2',
-                bt.trang_thai?.toLowerCase() === 'Còn hàng' ? 'bg-warning' : 'bg-secondary',
+                bt.trang_thai === 'Còn hàng' ? 'bg-warning' : 'bg-secondary'
               ]"
             >
-              {{ bt.trang_thai?.toLowerCase() === 'Còn hàng' ? 'Hết hàng' : 'Còn hàng' }}
+              {{ bt.trang_thai }}
             </span>
           </td>
 
-          <!-- 🛠 Hành động -->
-          <td>
-            <div class="d-flex justify-content-center gap-1">
-              <button class="btn btn-warning btn-sm" @click="$emit('edit', bt)">
-                <i class="bi bi-pencil-square"></i>
-              </button>
-              <div
-                class="btn-toggle"
-                :class="{ active: bt.trang_thai?.toLowerCase() === 'hết hàng' }"
-                :title="bt.trang_thai"
-                @click="toggleStatus(bt)"
-              ></div>
-            </div>
-          </td>
+          <!-- CỘT HÀNH ĐỘNG – CHỈ ẨN TOGGLE, GIỮ NGUYÊN NÚT SỬA -->
+<td>
+  <div class="d-flex justify-content-center gap-1">
+    <!-- Nút Sửa – vẫn giữ nguyên cho cả Quản lý và Nhân viên -->
+    <button class="btn btn-warning btn-sm" @click="$emit('edit', bt)">
+      <i class="bi bi-pencil-square"></i>
+    </button>
+
+    <!-- NÚT TOGGLE – CHỈ HIỆN KHI LÀ QUẢN LÝ -->
+    <div
+      v-if="auth.isQuanLy"
+      class="btn-toggle"
+      :class="{ active: bt.trang_thai === 'Còn hàng' }"
+      :title="bt.trang_thai"
+      @click="toggleStatus(bt)"
+    ></div>
+
+    <!-- Nhân viên: không thấy gì thêm (toggle bị ẩn hoàn toàn) -->
+  </div>
+</td>
         </tr>
 
         <tr v-if="pagedItems.length === 0">
@@ -78,15 +82,16 @@
       </tbody>
     </table>
 
-    <!-- Pagination -->
     <div class="d-flex justify-content-between align-items-center p-2 border-top">
       <span class="text-muted small">
         Hiển thị {{ startIndex + 1 }}–{{ endIndex }} / {{ items.length }} sản phẩm
       </span>
+
       <ul class="pagination m-0">
         <li class="page-item" :class="{ disabled: currentPage === 1 }">
           <button class="page-link" @click="prevPage">Trước</button>
         </li>
+
         <li
           v-for="page in totalPages"
           :key="page"
@@ -95,6 +100,7 @@
         >
           <button class="page-link" @click="goToPage(page)">{{ page }}</button>
         </li>
+
         <li class="page-item" :class="{ disabled: currentPage === totalPages }">
           <button class="page-link" @click="nextPage">Sau</button>
         </li>
@@ -104,8 +110,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import axios from 'axios'
+import Swal from 'sweetalert2'
+import { useToast } from 'vue-toastification'
+import { useAuthStore } from '@/stores/auth'    // 🔥 Thêm dòng này
+
+const auth = useAuthStore()                    // 🔥 Gọi auth store
+const toast = useToast()
 
 const props = defineProps({
   items: Array,
@@ -113,11 +125,11 @@ const props = defineProps({
   totalPages: Number,
   tenSanPham: String,
 })
-const emit = defineEmits(['edit', 'detail', 'page-change'])
+
+const emit = defineEmits(['edit', 'page-change', 'update-items'])
 
 const itemsPerPage = 8
 
-// 🎨 Màu sắc
 const colorMap = {
   Đen: '#000',
   Trắng: '#ccc',
@@ -131,18 +143,12 @@ const colorMap = {
   Vàng: '#ffff00',
 }
 
-// 💰 Định dạng giá
-const formatPrice = (n) => n?.toLocaleString('vi-VN', { style: 'currency', currency: 'VND' }) || ''
+const formatPrice = (n) =>
+  n?.toLocaleString('vi-VN', { style: 'currency', currency: 'VND' }) || ''
 
-// 📄 Biến thể vừa quét
-const variant = ref(null)
-const scannedVariantOnly = ref(false)
-
-// 📄 Table hiển thị
-const pagedItems = computed(() => {
-  if (scannedVariantOnly.value && variant.value) return [variant.value]
-  return props.items.slice((props.currentPage - 1) * itemsPerPage, props.currentPage * itemsPerPage)
-})
+const pagedItems = computed(() =>
+  props.items.slice((props.currentPage - 1) * itemsPerPage, props.currentPage * itemsPerPage),
+)
 
 const startIndex = computed(() => (props.currentPage - 1) * itemsPerPage)
 const endIndex = computed(() => Math.min(startIndex.value + itemsPerPage, props.items.length))
@@ -151,59 +157,58 @@ const goToPage = (page) => emit('page-change', page)
 const prevPage = () => goToPage(Math.max(1, props.currentPage - 1))
 const nextPage = () => goToPage(Math.min(props.totalPages, props.currentPage + 1))
 
-// 🟡 Toggle trạng thái
-const toggleStatus = (bt) => {
-  bt.trang_thai = bt.trang_thai?.toLowerCase() === 'còn hàng' ? 'Hết hàng' : 'Còn hàng'
-  axios
-    .put(`http://localhost:5000/api/chitietsanpham/${bt.id}/trang-thai`, {
-      trangThai: bt.trang_thai,
-    })
-    .then(() => console.log('✅ Cập nhật trạng thái thành công:', bt.trang_thai))
-    .catch((err) => console.error('❌ Lỗi khi cập nhật trạng thái:', err))
-}
+// 🔥🔥🔥 TẤT CẢ NHỮNG GÌ ĐƯỢC SỬA → CHỈ NẰM TRONG HÀM NÀY
+const toggleStatus = async (bt) => {
+  const oldStatus = bt.trang_thai
+  const newStatus = oldStatus === 'Còn hàng' ? 'Hết hàng' : 'Còn hàng'
 
-// 🌟 Reset để hiển thị tất cả
-const resetScanned = () => {
-  scannedVariantOnly.value = false
-  variant.value = null
+  const result = await Swal.fire({
+    title: 'Xác nhận thay đổi trạng thái?',
+    text: `Bạn có chắc muốn chuyển biến thể "${bt.ma_chi_tiet_san_pham}" sang "${newStatus}"?`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Đồng ý',
+    cancelButtonText: 'Hủy',
+    reverseButtons: true,
+    confirmButtonColor: '#f59e0b',
+  })
+
+  if (!result.isConfirmed) return
+
+  try {
+    // 🔥 LẤY TOKEN ĐẦY ĐỦ + AN TOÀN
+    const token = auth?.token || localStorage.getItem('token')
+
+    await axios.put(
+      `http://localhost:5000/api/bien-the/${bt.id}/trang-thai`,
+      { trangThai: newStatus === 'Còn hàng' },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    )
+
+    emit('update-items', { id: bt.id, trang_thai: newStatus })
+
+    toast.success(`✅ Biến thể "${bt.ma_chi_tiet_san_pham}" đã chuyển sang "${newStatus}"!`)
+  } catch (err) {
+    toast.error('❌ Lỗi khi cập nhật trạng thái!')
+    console.error(err)
+  }
 }
 </script>
 
 <style scoped>
 .color-badge {
   display: inline-block;
-  min-width: 60px; /* tăng chiều rộng tối thiểu */
-  padding: 6px 12px; /* tăng padding */
-  border-radius: 12px; /* bo tròn */
+  min-width: 60px;
+  padding: 6px 12px;
+  border-radius: 12px;
   color: #fff;
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
-}
-.pagination .page-item.active .page-link {
-  background-color: #6c757d;
-  border-color: #6c757d;
-  color: #fff;
-  font-weight: 600;
-}
-.pagination .page-link {
-  color: #6c757d;
-  border-radius: 8px;
-  margin: 0 3px;
-  border-color: #dee2e6;
-  transition: all 0.25s;
-}
-.pagination .page-link:hover {
-  background-color: #f1f1f1;
-  border-color: #bdbdbd;
-  color: #000;
-}
-.pagination .page-item.disabled .page-link {
-  color: #b3b3b3;
-  background-color: #f8f9fa;
-  border-color: #dee2e6;
-  cursor: not-allowed;
-  opacity: 0.7;
 }
 .btn-toggle {
   width: 40px;

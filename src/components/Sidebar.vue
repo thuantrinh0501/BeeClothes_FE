@@ -6,7 +6,7 @@
   >
     <!-- LOGO -->
     <div class="logo-section">
-      <img src="../assest/2.jpg" alt="BEE CLOTHES Logo" class="logo-img" />
+      <img :src="logoSrc" alt="BEE CLOTHES Logo" class="logo-img" />
     </div>
 
     <!-- MENU -->
@@ -51,7 +51,7 @@
         </ul>
       </li>
 
-      <!-- 🔥 ĐĂNG XUẤT CÓ CONFIRM SIÊU ĐẸP 🔥 -->
+      <!-- ĐĂNG XUẤT -->
       <li class="menu-item logout-item" @click="confirmLogout">
         <div class="menu-title logout-title">
           <i class="fas fa-sign-out-alt"></i>
@@ -63,19 +63,20 @@
 </template>
 
 <script setup>
-import { ref, inject, watch, onMounted, computed } from 'vue'
+import { ref, computed, watch, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '../stores/auth' // ✅ THÊM STORE
+import { useAuthStore } from '../stores/auth'
 import Swal from 'sweetalert2'
 
 const router = useRouter()
 const route = useRoute()
-const authStore = useAuthStore() // ✅ KHỞI TẠO STORE
+const authStore = useAuthStore()
 
-const logoSrc = new URL('@/assets/2.jpg', import.meta.url).href
-
+const logoSrc = new URL('../assest/2.jpg', import.meta.url).href
 const isCollapsed = ref(true)
+const currentProductId = inject('currentProductId', ref(null))
 
+// ======= SIDEBAR COLLAPSE =======
 const handleMouseEnter = () => {
   isCollapsed.value = false
   window.dispatchEvent(new CustomEvent('sidebar-state', { detail: { collapsed: false } }))
@@ -86,97 +87,87 @@ const handleMouseLeave = () => {
   window.dispatchEvent(new CustomEvent('sidebar-state', { detail: { collapsed: true } }))
 }
 
-const currentProductId = inject('currentProductId', ref(null))
-
-// ✅ MENU VỚI PHÂN QUYỀN (roles: ['QUAN_LY'] hoặc không có = tất cả)
+// ======= MENU ITEMS VỚI PHÂN QUYỀN =======
 const menuItems = ref([
-  { 
-    name: 'Trang Chủ', 
-    icon: 'fas fa-home', 
-    routeName: 'Home', 
-    isSubmenu: false 
-    // Không có roles = tất cả đều xem được
-  },
-  { 
-    name: 'Thống Kê', 
-    icon: 'fas fa-chart-bar', 
-    routeName: 'Thống Kê', 
-    isSubmenu: false,
-    roles: ['QUAN_LY'] // ✅ CHỈ QUẢN LÝ
-  },
-  { 
-    name: 'Bán Hàng', 
-    icon: 'fas fa-shopping-cart', 
-    routeName: 'BanHang', 
-    isSubmenu: false 
-    // Tất cả
-  },
-  {
-    name: 'Quản lý hóa đơn',
-    icon: 'fas fa-file-invoice',
-    routeName: 'Quản Lý Hóa Đơn',
-    isSubmenu: false
-    // Tất cả
-  },
+  { name: 'Trang Chủ', icon: 'fas fa-home', routeName: 'Home', isSubmenu: false },
+  { name: 'Thống Kê', icon: 'fas fa-chart-bar', routeName: 'Thống Kê', isSubmenu: false, roles: ['QUAN_LY'] },
+  { name: 'Bán Hàng', icon: 'fas fa-shopping-cart', routeName: 'BanHang', isSubmenu: false },
+  { name: 'Quản lý hóa đơn', icon: 'fas fa-file-invoice', routeName: 'Quản Lý Hóa Đơn', isSubmenu: false },
   {
     name: 'Quản lý sản phẩm',
     icon: 'fas fa-tshirt',
     isSubmenu: true,
     isOpen: false,
-    // Submenu hiển thị cho tất cả, nhưng children có phân quyền
     children: [
-      { name: 'Sản phẩm', routeName: 'Sản Phẩm' }, // Tất cả
-      { name: 'Biến Thể Sản phẩm', routeName: 'Biến thể sản phẩm' }, // Tất cả
-      { name: 'Kích Cỡ', routeName: 'Kích Cỡ', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Danh Mục', routeName: 'Danh Mục', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Chất liệu', routeName: 'Chất Liệu', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Nhà Sản Xuất', routeName: 'Nhà Sản Xuất', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Màu sắc', routeName: 'Màu Sắc', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Cổ áo', routeName: 'Cổ Áo', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Tay áo', routeName: 'Tay Áo', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Kiểu Dáng', routeName: 'Kiểu Dáng', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      { name: 'Họa Tiết', routeName: 'Họa Tiết', roles: ['QUAN_LY'] }, // ✅ CHỈ QUẢN LÝ
-      
+      { name: 'Sản phẩm', routeName: 'Sản Phẩm' },
+      { name: 'Biến Thể Sản phẩm', routeName: 'Biến thể sản phẩm' },
+      { name: 'Kích Cỡ', routeName: 'Kích Cỡ', roles: ['QUAN_LY'] },
+      { name: 'Danh Mục', routeName: 'Danh Mục', roles: ['QUAN_LY'] },
+      { name: 'Chất liệu', routeName: 'Chất Liệu', roles: ['QUAN_LY'] },
+      { name: 'Nhà Sản Xuất', routeName: 'Nhà Sản Xuất', roles: ['QUAN_LY'] },
+      { name: 'Màu sắc', routeName: 'Màu Sắc', roles: ['QUAN_LY'] },
+      { name: 'Cổ áo', routeName: 'Cổ Áo', roles: ['QUAN_LY'] },
+      { name: 'Tay áo', routeName: 'Tay Áo', roles: ['QUAN_LY'] },
+      { name: 'Kiểu Dáng', routeName: 'Kiểu Dáng', roles: ['QUAN_LY'] },
+      { name: 'Họa Tiết', routeName: 'Họa Tiết', roles: ['QUAN_LY'] },
     ],
   },
-  { 
-    name: 'Quản lý giảm giá', 
-    icon: 'fas fa-tags', 
-    routeName: 'GiamGia', 
-    isSubmenu: false,
-    roles: ['QUAN_LY'] // ✅ CHỈ QUẢN LÝ
-  },
+  { name: 'Quản lý giảm giá', icon: 'fas fa-tags', routeName: 'GiamGia', isSubmenu: false, roles: ['QUAN_LY'] },
+  { name: 'Quản lý nhân viên', icon: 'fas fa-user-circle', routeName: 'NhanVienList', isSubmenu: false, roles: ['QUAN_LY'] },
   {
-    name: 'Quản lý nhân viên',
+    name: 'Quản lý khách hàng',
     icon: 'fas fa-user-circle',
-    routeName: 'NhanVienList',
-    isSubmenu: false,
-    roles: ['QUAN_LY'] // ✅ CHỈ QUẢN LÝ
+    routeName: 'KhachHang',
+    isSubmenu: false,roles: ['QUAN_LY']
   },
 ])
 
-// ✅ COMPUTED: Lọc menu theo quyền
+// Lọc menu theo role
 const filteredMenuItems = computed(() => {
-  return menuItems.value.filter(item => {
-    // Nếu không có roles = tất cả đều thấy
-    if (!item.roles) return true
-    
-    // Kiểm tra role của user có trong danh sách roles của menu không
-    return item.roles.includes(authStore.role)
-  })
+  return menuItems.value.filter(item => !item.roles || item.roles.includes(authStore.role))
 })
 
-// ✅ FUNCTION: Lọc children của submenu theo quyền
+// Lọc children submenu theo role
 const getFilteredChildren = (item) => {
   if (!item.isSubmenu || !item.children) return []
-  
-  return item.children.filter(child => {
-    if (!child.roles) return true
-    return child.roles.includes(authStore.role)
-  })
+  return item.children.filter(child => !child.roles || child.roles.includes(authStore.role))
 }
 
-// ✅ ĐĂNG XUẤT VỚI STORE
+// ======= NAVIGATION =======
+const navigateTo = (routeName, params = {}) => {
+  try {
+    router.push({ name: routeName, params })
+  } catch {
+    window.location.href = '/' + routeName.toLowerCase()
+  }
+}
+
+const isChildActive = (routeName) => route?.name === routeName
+const isParentActive = (item) =>
+  item.isSubmenu
+    ? item.children?.some((c) => c.routeName === route?.name)
+    : item.routeName === route?.name
+
+const toggleItem = (item) => {
+  if (item.isSubmenu) item.isOpen = !item.isOpen
+  else navigateTo(item.routeName)
+}
+
+const handleMenuItemLeave = (item) => {
+  if (item.isSubmenu && item.isOpen) setTimeout(() => (item.isOpen = false), 300)
+}
+const handleSubmenuEnter = (item) => { if (item.isSubmenu) item.isOpen = true }
+
+const clickSubItem = (parent, child) => {
+  if (parent.isSubmenu) parent.isOpen = !parent.isOpen
+  if (child.routeName === 'Biến thể sản phẩm' && currentProductId.value) {
+    router.push({ name: 'Biến thể sản phẩm theo sản phẩm', params: { id: currentProductId.value } })
+  } else {
+    navigateTo(child.routeName)
+  }
+}
+
+// ======= LOGOUT =======
 const confirmLogout = async () => {
   const result = await Swal.fire({
     title: 'Đăng xuất khỏi hệ thống?',
@@ -190,106 +181,23 @@ const confirmLogout = async () => {
     reverseButtons: true,
     heightAuto: false,
     backdrop: `rgba(0,0,0,0.8)`,
-    customClass: {
-      popup: 'animated zoomIn faster',
-      confirmButton: 'btn btn-danger mx-2',
-      cancelButton: 'btn btn-secondary mx-2'
-    }
+    customClass: { popup: 'animated zoomIn faster', confirmButton: 'btn btn-danger mx-2', cancelButton: 'btn btn-secondary mx-2' }
   })
-
   if (result.isConfirmed) {
-    // ✅ XÓA THÔNG TIN QUA STORE (tự động xóa localStorage)
     authStore.clearAuth()
-
-    // Thông báo App.vue ẩn Header + Sidebar
     window.dispatchEvent(new Event('auth-change'))
-
-    // Thông báo thành công
-    await Swal.fire({
-      title: 'Đã đăng xuất!',
-      text: 'Hẹn gặp lại bạn!',
-      icon: 'success',
-      timer: 1500,
-      showConfirmButton: false,
-      customClass: { popup: 'animated fadeOut faster' }
-    })
-
-    // Về trang login
+    await Swal.fire({ title: 'Đã đăng xuất!', text: 'Hẹn gặp lại bạn!', icon: 'success', timer: 1500, showConfirmButton: false, customClass: { popup: 'animated fadeOut faster' } })
     router.push('/')
   }
 }
 
-// GIỮ NGUYÊN TOÀN BỘ HÀM CŨ CỦA BOSS
-const navigateTo = (routeName, params = {}) => {
-  console.log('Navigating to route:', routeName, 'with params:', params)
-
-  if (!router) {
-    console.error('Router is undefined in Sidebar.vue')
-    return
-  }
-
-  try {
-    router.push({ name: routeName, params })
-  } catch (error) {
-    console.error('Navigation error:', error)
-
-    if (routeName === 'NhanVienList') {
-      window.location.href = '/nhan-vien'
-    } else if (routeName === 'Home') {
-      window.location.href = '/home'
-    }
-  }
-}
-
-const isChildActive = (routeName) => route?.name === routeName
-const isParentActive = (item) =>
-  item.isSubmenu
-    ? item.children?.some((c) => c.routeName === route?.name)
-    : item.routeName === route?.name
-
-const toggleItem = (item) => {
-  if (item.isSubmenu) {
-    item.isOpen = !item.isOpen
-  } else {
-    navigateTo(item.routeName)
-  }
-}
-
-const handleMenuItemLeave = (item) => {
-  if (item.isSubmenu && item.isOpen) {
-    setTimeout(() => {
-      item.isOpen = false
-    }, 300)
-  }
-}
-
-const handleSubmenuEnter = (item) => {
-  if (item.isSubmenu) item.isOpen = true
-}
-
-const clickSubItem = (parent, child) => {
-  if (parent.isSubmenu) {
-    parent.isOpen = !parent.isOpen
-  }
-
-  if (child.routeName === 'Biến thể sản phẩm' && currentProductId.value) {
-    router.push({
-      name: 'Biến thể sản phẩm theo sản phẩm',
-      params: { id: currentProductId.value },
-    })
-  } else {
-    navigateTo(child.routeName)
-  }
-}
-
+// ======= WATCH ROUTE =======
 watch(
   () => route?.name,
   (name) => {
     if (!name) return
-    menuItems.value.forEach((item) => {
-      if (item.isSubmenu && item.children?.some((c) => c.routeName === name)) {
-        item.isOpen = true
-      }
+    menuItems.value.forEach(item => {
+      if (item.isSubmenu && item.children?.some(c => c.routeName === name)) item.isOpen = true
     })
   },
   { immediate: true },

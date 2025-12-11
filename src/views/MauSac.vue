@@ -30,9 +30,16 @@ const showModal = ref(false)
 const currentMauSac = ref(null)
 const filters = ref({ tenMauSac: '', maMauSac: '', trangThai: '' })
 
+// 🔑 Lấy token từ localStorage
+const token = localStorage.getItem('token')
+const axiosAuth = axios.create({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
+// Lấy danh sách Màu Sắc
 const fetchMauSacs = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/mau-sac')
+    const res = await axiosAuth.get('http://localhost:5000/api/mau-sac')
     mauSacs.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy dữ liệu:', err)
@@ -40,6 +47,7 @@ const fetchMauSacs = async () => {
 }
 onMounted(fetchMauSacs)
 
+// Lọc Màu Sắc
 const filteredMauSacs = computed(() =>
   mauSacs.value.filter((m) => {
     const ten = m.ten_mau_sac?.toLowerCase() || ''
@@ -56,6 +64,7 @@ const filteredMauSacs = computed(() =>
   }),
 )
 
+// Modal thêm / sửa
 const openAddModal = () => {
   currentMauSac.value = null
   showModal.value = true
@@ -71,6 +80,7 @@ const resetFilter = () => {
   filters.value = { tenMauSac: '', maMauSac: '', trangThai: '' }
 }
 
+// Lưu Màu Sắc
 const saveMauSac = async (data) => {
   try {
     if (!data.ten_mau_sac?.trim() || !data.ma_mau_sac?.trim()) {
@@ -78,8 +88,8 @@ const saveMauSac = async (data) => {
       return
     }
     const payload = { ...data, trang_thai: data.trang_thai === 'Đang sử dụng' ? 1 : 0 }
-    if (data.id) await axios.put(`http://localhost:5000/api/mau-sac/${data.id}`, payload)
-    else await axios.post('http://localhost:5000/api/mau-sac', payload)
+    if (data.id) await axiosAuth.put(`http://localhost:5000/api/mau-sac/${data.id}`, payload)
+    else await axiosAuth.post('http://localhost:5000/api/mau-sac', payload)
     alert('✅ Lưu Màu Sắc thành công!')
     closeModal()
     fetchMauSacs()
@@ -88,22 +98,24 @@ const saveMauSac = async (data) => {
   }
 }
 
+// Xóa Màu Sắc
 const deleteMauSac = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa Màu Sắc này không?')) return
   try {
-    await axios.delete(`http://localhost:5000/api/mau-sac/${id}`)
+    await axiosAuth.delete(`http://localhost:5000/api/mau-sac/${id}`)
     alert('🗑️ Đã xóa Màu Sắc!')
     fetchMauSacs()
   } catch (err) {
     console.error('❌ Lỗi xóa Màu Sắc:', err)
   }
 }
+
+// Chi tiết Màu Sắc
 const showDetail = ref(false)
 const detailMauSac = ref(null)
-
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/mau-sac/${id}`)
+    const res = await axiosAuth.get(`http://localhost:5000/api/mau-sac/${id}`)
     detailMauSac.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -111,6 +123,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {

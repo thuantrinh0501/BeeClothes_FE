@@ -538,7 +538,7 @@ const fetchData = async (loai = selectedFilter.value, tuNgay = null, denNgay = n
     topProducts.value = (data.topSanPham || []).map((p) => ({
       ten: p.ten,
       ma: p.ma,
-      soLuong: p.soLuong,
+      soLuong: p.soLuongBan,
       doanhThu: p.doanhThu,
       anh: p.anh,
     }))

@@ -229,8 +229,8 @@
                   <thead class="table-light">
                     <tr>
                       <th class="p-3 ps-4">Sản phẩm</th>
-                      <th class="p-3 text-center">SL bán</th>
-                      <th class="p-3 text-end pe-4">Doanh thu</th>
+                      <th class="p-3 text-center">Đã bán</th>
+                      <th class="p-3 text-end pe-4">Giá gốc</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -496,8 +496,14 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, defineAsyncComponent } from 'vue'
 import * as XLSX from 'xlsx'
 import { saveAs } from 'file-saver'
+import api from '@/config/axios'                 // ĐÃ CÓ TOKEN + REFRESH TỰ ĐỘNG
+import { useToast } from 'vue-toastification'
+
+const toast = useToast()
 const ApexChart = defineAsyncComponent(() => import('vue3-apexcharts'))
-const API_URL = 'http://localhost:8080/api/thong-ke'
+
+const API_URL = '/thong-ke' // Dùng relative path → api sẽ tự thêm baseURL (8080)
+
 const tongQuan = ref({})
 const topProducts = ref([])
 const lowStockProducts = ref([])
@@ -508,7 +514,9 @@ const customTo = ref('')
 const customApplied = ref(false)
 const loading = ref(false)
 const today = new Date().toISOString().split('T')[0]
+
 const customStats = ref({ revenue: 0, sold: 0, success: 0, cancel: 0 })
+
 const allStatusLabels = ref([
   { trangThai: 'CHỜ THANH TOÁN', soLuong: 0 },
   { trangThai: 'ĐÃ THANH TOÁN', soLuong: 0 },
@@ -517,6 +525,7 @@ const allStatusLabels = ref([
   { trangThai: 'THÀNH CÔNG', soLuong: 0 },
   { trangThai: 'ĐÃ HỦY', soLuong: 0 },
 ])
+
 const statusColorMap = {
   'CHỜ THANH TOÁN': '#ffc107',
   'ĐÃ THANH TOÁN': '#0dcaf0',
@@ -525,29 +534,38 @@ const statusColorMap = {
   'THÀNH CÔNG': '#28a745',
   'ĐÃ HỦY': '#dc3545',
 }
+
 const selectedStatuses = ref([0, 1, 2, 3, 4, 5])
+
+// FETCH DATA CÓ TOKEN
 const fetchData = async (loai = selectedFilter.value, tuNgay = null, denNgay = null) => {
   loading.value = true
   try {
-    const params = new URLSearchParams({ loai })
-    if (tuNgay) params.append('tuNgay', tuNgay)
-    if (denNgay) params.append('denNgay', denNgay)
-    const res = await fetch(`${API_URL}?${params}`)
-    const data = await res.json()
+    const params = { loai }
+    if (tuNgay) params.tuNgay = tuNgay
+    if (denNgay) params.denNgay = denNgay
+
+    const res = await api.get(API_URL, { params })
+    const data = res.data
+
     tongQuan.value = data.tongQuan || {}
-    topProducts.value = (data.topSanPham || []).map((p) => ({
+    topProducts.value = (data.topSanPham || []).map(p => ({
       ten: p.ten,
       ma: p.ma,
-      soLuong: p.soLuong,
+      soLuong: p.soLuongBan,
       doanhThu: p.doanhThu,
       anh: p.anh,
     }))
-    lowStockProducts.value = (data.sanPhamSapHet || []).map((p) => ({ ...p, anh: p.anh }))
+    lowStockProducts.value = (data.sanPhamSapHet || []).map(p => ({ ...p, anh: p.anh }))
+
+    // Cập nhật trạng thái đơn hàng
     const apiStatus = data.trangThaiDonHang || []
-    allStatusLabels.value.forEach((status) => {
-      const found = apiStatus.find((s) => s.trangThai === status.trangThai)
+    allStatusLabels.value.forEach(status => {
+      const found = apiStatus.find(s => s.trangThai === status.trangThai)
       status.soLuong = found ? found.soLuong : 0
     })
+
+    // Dữ liệu tùy chỉnh
     if (loai === 'Tùy chỉnh') {
       customStats.value = {
         revenue: data.tongQuan?.doanhThu || 0,
@@ -556,14 +574,18 @@ const fetchData = async (loai = selectedFilter.value, tuNgay = null, denNgay = n
         cancel: data.tongQuan?.donHuy || 0,
       }
     }
+
     await nextTick()
     selectedStatuses.value = [0, 1, 2, 3, 4, 5]
   } catch (err) {
-    console.error('Lỗi fetch:', err)
+    console.error('Lỗi tải thống kê:', err)
+    toast.error('Không tải được dữ liệu thống kê!')
   } finally {
     loading.value = false
   }
 }
+
+// Các computed giữ nguyên 100%
 const statCards = computed(() => {
   const t = tongQuan.value
   const base = {
@@ -574,43 +596,17 @@ const statCards = computed(() => {
   }
   return [
     { title: 'Hôm nay', icon: 'bi bi-sun', bg: 'bg-gradient-warning', ...base },
-    {
-      title: 'Tuần này',
-      icon: 'bi bi-calendar-week',
-      bg: 'bg-gradient-info',
-      revenue: base.revenue * 7,
-      sold: base.sold * 7,
-      success: base.success * 7,
-      cancel: base.cancel * 7,
-    },
-    {
-      title: 'Tháng này',
-      icon: 'bi bi-calendar-month',
-      bg: 'bg-gradient-primary',
-      revenue: base.revenue * 30,
-      sold: base.sold * 30,
-      success: base.success * 30,
-      cancel: base.cancel * 30,
-    },
-    {
-      title: 'Năm nay',
-      icon: 'bi bi-calendar3',
-      bg: 'bg-gradient-success',
-      revenue: base.revenue * 365,
-      sold: base.sold * 365,
-      success: base.success * 365,
-      cancel: base.cancel * 365,
-    },
+    { title: 'Tuần này', icon: 'bi bi-calendar-week', bg: 'bg-gradient-info', revenue: base.revenue * 7, sold: base.sold * 7, success: base.success * 7, cancel: base.cancel * 7 },
+    { title: 'Tháng này', icon: 'bi bi-calendar-month', bg: 'bg-gradient-primary', revenue: base.revenue * 30, sold: base.sold * 30, success: base.success * 30, cancel: base.cancel * 30 },
+    { title: 'Năm nay', icon: 'bi bi-calendar3', bg: 'bg-gradient-success', revenue: base.revenue * 365, sold: base.sold * 365, success: base.success * 365, cancel: base.cancel * 365 },
   ]
 })
-const pieSeries = computed(() =>
-  selectedStatuses.value.map((i) => allStatusLabels.value[i].soLuong),
-)
+
+const pieSeries = computed(() => selectedStatuses.value.map(i => allStatusLabels.value[i].soLuong))
+
 const pieOptions = computed(() => {
-  const labels = selectedStatuses.value.map((i) => allStatusLabels.value[i].trangThai)
-  const colors = selectedStatuses.value.map(
-    (i) => statusColorMap[allStatusLabels.value[i].trangThai],
-  )
+  const labels = selectedStatuses.value.map(i => allStatusLabels.value[i].trangThai)
+  const colors = selectedStatuses.value.map(i => statusColorMap[allStatusLabels.value[i].trangThai])
   return {
     chart: { type: 'pie', height: 340 },
     colors,
@@ -625,53 +621,65 @@ const pieOptions = computed(() => {
       },
     },
     stroke: { width: 3, colors: ['#fff'] },
-    tooltip: { y: { formatter: (val) => `${val} đơn` } },
+    tooltip: { y: { formatter: val => `${val} đơn` } },
     responsive: [{ breakpoint: 480, options: { chart: { width: 260 } } }],
   }
 })
+
 const selectFilter = (f) => {
   selectedFilter.value = f
   customApplied.value = false
   if (f !== 'Tùy chỉnh') fetchData(f)
 }
+
 const applyCustom = async () => {
-  if (!customFrom.value || !customTo.value || customFrom.value > customTo.value) return
+  if (!customFrom.value || !customTo.value || customFrom.value > customTo.value) {
+    toast.warning('Vui lòng chọn khoảng thời gian hợp lệ!')
+    return
+  }
   customApplied.value = true
   await fetchData('Tùy chỉnh', customFrom.value, customTo.value)
 }
+
 const exportToExcel = async () => {
   loading.value = true
-  await new Promise((r) => setTimeout(r, 600))
+  await new Promise(r => setTimeout(r, 600))
+
   const wb = XLSX.utils.book_new()
   const ws = XLSX.utils.json_to_sheet(
-    topProducts.value.map((p) => ({
+    topProducts.value.map(p => ({
       'Tên sản phẩm': p.ten,
-      Mã: p.ma,
-      'Số lượng': p.soLuong,
+      'Mã': p.ma,
+      'Số lượng bán': p.soLuong,
       'Doanh thu': p.doanhThu,
-    })),
+    }))
   )
   XLSX.utils.book_append_sheet(wb, ws, 'Top Sản Phẩm')
+
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
   saveAs(
     new Blob([buf]),
-    `ThongKe_${selectedFilter.value}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    `ThongKe_${selectedFilter.value}_${new Date().toISOString().slice(0, 10)}.xlsx`
   )
   loading.value = false
+  toast.success('Xuất file Excel thành công!')
 }
-const formatCurrency = (v) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0)
-const formatDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '')
+
+const formatCurrency = v => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v || 0)
+const formatDate = d => d ? new Date(d).toLocaleDateString('vi-VN') : ''
+
 const filterLabel = computed(() => {
   const map = { Ngày: 'hôm nay', Tuần: 'tuần này', Tháng: 'tháng này', Năm: 'năm nay' }
   return selectedFilter.value === 'Tùy chỉnh' ? '' : map[selectedFilter.value] || 'tháng này'
 })
+
 const statusChartTitle = computed(() => {
   if (selectedFilter.value === 'Tùy chỉnh' && customApplied.value)
     return `Trạng thái đơn hàng từ ${formatDate(customFrom.value)} đến ${formatDate(customTo.value)}`
   const map = { Ngày: 'hôm nay', Tuần: 'tuần này', Tháng: 'tháng này', Năm: 'năm nay' }
   return `Trạng thái đơn hàng ${map[selectedFilter.value] || 'tháng này'}`
 })
+
 const growthData = computed(() => {
   const t = tongQuan.value
   return [
@@ -701,11 +709,10 @@ const growthData = computed(() => {
     },
   ]
 })
+
+// Load dữ liệu mặc định khi mở trang
 onMounted(() => {
   fetchData('Tháng')
-})
-onUnmounted(() => {
-  // Removed reference to undefined clockInterval
 })
 </script>
 <style scoped>

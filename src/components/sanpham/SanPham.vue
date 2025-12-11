@@ -54,7 +54,9 @@
               <button class="btn btn-warning btn-sm me-2" @click="viewVariants(p.id)">
                 <i class="bi bi-eye-fill"></i>
               </button>
+              <!-- Chỉ hiện toggle khi KHÔNG phải NHAN_VIEN -->
               <div
+                v-if="role !== 'NHAN_VIEN'"
                 class="btn-toggle"
                 :class="{ active: p.trangThai?.toLowerCase() === 'còn hàng' }"
                 :title="p.trangThai"
@@ -99,12 +101,16 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import Swal from 'sweetalert2'
 import { useToast } from 'vue-toastification'
+import { useAuthStore } from '@/stores/auth' // Import authStore
+
 const router = useRouter()
+const authStore = useAuthStore() // Khởi tạo authStore
+const toast = useToast()
 
 // --- State ---
 const selectedProducts = ref([])
@@ -112,11 +118,21 @@ const productList = ref([])
 const newProduct = ref(null)
 const currentPage = ref(1)
 const itemsPerPage = ref(5)
-const toast = useToast()
+
+// --- Lấy token và role từ authStore ---
+const token = authStore.token || localStorage.getItem('token')
+const role = computed(() => authStore.getRole) // Lấy role từ authStore
+
+if (!token) {
+  alert('❌ Phiên đăng nhập hết hạn! Vui lòng đăng nhập lại.')
+}
+
 // --- Lấy dữ liệu từ backend ---
 const fetchProducts = async () => {
   try {
-    const { data } = await axios.get('http://localhost:5000/api/products')
+    const { data } = await axios.get('http://localhost:5000/api/products', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     // Map key snake_case → camelCase
     productList.value = data.map((p) => ({
       id: p.id,
@@ -185,7 +201,6 @@ const toggleSelectAll = (e) => {
 }
 
 // --- Toggle trạng thái ---
-// --- Toggle trạng thái có confirm + toast ---
 const toggleStatus = async (p) => {
   const oldStatus = p.trangThai
   const newStatus = oldStatus?.toLowerCase() === 'còn hàng' ? 'Hết hàng' : 'Còn hàng'
@@ -206,10 +221,11 @@ const toggleStatus = async (p) => {
     p.trangThai = newStatus
 
     try {
-      // 🧠 Gọi API cập nhật trạng thái (nếu có endpoint backend)
-      await axios.put(`http://localhost:5000/api/products/${p.id}/trang-thai`, {
-        trangThai: newStatus,
-      })
+      await axios.put(
+        `http://localhost:5000/api/products/${p.id}/trang-thai`,
+        { trangThai: newStatus },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
 
       toast.warning(`✅ Đã chuyển sang "${newStatus}"!`)
     } catch (err) {
@@ -251,14 +267,22 @@ const formatPrice = (num) =>
 // --- Xem biến thể ---
 const viewVariants = async (id) => {
   try {
-    const { data } = await axios.get(`http://localhost:5000/api/products/chi-tiet-mau/${id}`)
+    const { data } = await axios.get(`http://localhost:5000/api/products/chi-tiet-mau/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     localStorage.setItem('bientheData', JSON.stringify(data))
     router.push({ name: 'Biến thể sản phẩm theo sản phẩm', params: { id } })
   } catch (err) {
     console.error('❌ Lỗi lấy biến thể:', err.response?.data || err.message)
   }
 }
+
+// Expose addProduct để component cha có thể gọi
+defineExpose({
+  addProduct
+})
 </script>
+
 
 <style scoped>
 .btn-toggle {

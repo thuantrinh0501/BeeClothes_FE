@@ -13,8 +13,8 @@
           <p><strong>Tên kích cỡ: </strong> {{ size.ten_kich_co }}</p>
           <p>
             <strong>Trạng thái: </strong>
-            <span :class="size.trang_thai == 1 ? 'text-success' : 'text-danger'">
-              {{ size.trang_thai == 1 ? 'Đang sử dụng' : 'Ngừng sử dụng' }}
+            <span :class="size.trang_thai === 'Đang sử dụng' ? 'text-success' : 'text-danger'">
+              {{ size.trang_thai }}
             </span>
           </p>
         </div>

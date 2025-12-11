@@ -30,10 +30,16 @@ const showModal = ref(false)
 const currentTayAo = ref(null)
 const filters = ref({ tenTayAo: '', maTayAo: '', trangThai: '' })
 
-// Lấy dữ liệu từ API
+// 🔑 Lấy token từ localStorage
+const token = localStorage.getItem('token')
+const axiosAuth = axios.create({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
+// Lấy dữ liệu Tay Áo
 const fetchTayAos = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/tay-ao')
+    const res = await axiosAuth.get('http://localhost:5000/api/tay-ao')
     tayAos.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy dữ liệu:', err)
@@ -74,7 +80,7 @@ const resetFilter = () => {
   filters.value = { tenTayAo: '', maTayAo: '', trangThai: '' }
 }
 
-// Lưu Tay Áo
+// Lưu Tay Áo với token
 const saveTayAo = async (data) => {
   try {
     if (!data.ten_tay_ao?.trim() || !data.ma_tay_ao?.trim()) {
@@ -82,8 +88,8 @@ const saveTayAo = async (data) => {
       return
     }
     const payload = { ...data, trang_thai: data.trang_thai === 'Đang sử dụng' ? 1 : 0 }
-    if (data.id) await axios.put(`http://localhost:5000/api/tay-ao/${data.id}`, payload)
-    else await axios.post('http://localhost:5000/api/tay-ao', payload)
+    if (data.id) await axiosAuth.put(`http://localhost:5000/api/tay-ao/${data.id}`, payload)
+    else await axiosAuth.post('http://localhost:5000/api/tay-ao', payload)
     alert('✅ Lưu Tay Áo thành công!')
     closeModal()
     fetchTayAos()
@@ -92,23 +98,25 @@ const saveTayAo = async (data) => {
   }
 }
 
-// Xóa Tay Áo
+// Xóa Tay Áo với token
 const deleteTayAo = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa Tay Áo này không?')) return
   try {
-    await axios.delete(`http://localhost:5000/api/tay-ao/${id}`)
+    await axiosAuth.delete(`http://localhost:5000/api/tay-ao/${id}`)
     alert('🗑️ Đã xóa Tay Áo thành công!')
     fetchTayAos()
   } catch (err) {
     console.error('❌ Lỗi xóa Tay Áo:', err)
   }
 }
+
+// Chi tiết Tay Áo
 const showDetail = ref(false)
 const detailTayAo = ref(null)
 
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/tay-ao/${id}`)
+    const res = await axiosAuth.get(`http://localhost:5000/api/tay-ao/${id}`)
     detailTayAo.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -116,6 +124,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {

@@ -40,10 +40,15 @@
           </select>
         </div>
 
-        <!-- Trạng thái -->
+        <!-- Trạng thái - Vô hiệu hóa cho nhân viên -->
         <div class="col-md-3">
           <label class="form-label fw-semibold">Trạng thái</label>
-          <select v-model="localFilter.trangThai" class="form-select" @change="emitFilter">
+          <select 
+            v-model="localFilter.trangThai" 
+            class="form-select" 
+            @change="emitFilter"
+          
+          >
             <option value="">Tất cả</option>
             <option value="Còn hàng">Còn hàng</option>
             <option value="Hết hàng">Hết hàng</option>
@@ -56,9 +61,16 @@
         <button class="btn btn-secondary me-2" @click="exportExcel">
           <i class="bi bi-file-earmark-excel"></i> Xuất Excel
         </button>
-        <button class="btn btn-secondary me-2" @click="$emit('add')">
+        
+        <!-- Ẩn nút thêm sản phẩm cho nhân viên -->
+        <button 
+          v-if="!authStore.isNhanVien"
+          class="btn btn-secondary me-2" 
+          @click="$emit('add')"
+        >
           <i class="bi bi-plus-circle"></i> Thêm sản phẩm
         </button>
+        
         <button class="btn btn-secondary me-2" @click="resetFilter">
           <i class="bi bi-arrow-counterclockwise"></i> Đặt lại bộ lọc
         </button>
@@ -71,10 +83,13 @@
 import { ref, watch } from 'vue'
 import * as XLSX from 'xlsx'
 import { saveAs } from 'file-saver'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
 
 const props = defineProps({
   modelValue: Object,
-  filteredProducts: { type: Array, default: () => [] }, // dữ liệu table đã lọc từ cha
+  filteredProducts: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:modelValue', 'add', 'reset'])
 
@@ -125,3 +140,12 @@ const exportExcel = () => {
   saveAs(new Blob([wbout], { type: 'application/octet-stream' }), 'Danh_sach_san_pham.xlsx')
 }
 </script>
+
+<style scoped>
+/* Style cho dropdown bị disabled */
+.form-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: #e9ecef;
+}
+</style>

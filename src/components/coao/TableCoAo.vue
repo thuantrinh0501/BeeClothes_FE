@@ -98,10 +98,13 @@ import { ref, computed, watch } from 'vue'
 const props = defineProps({
   coAos: {
     type: Array,
-    default: () => [], // luôn đảm bảo là array
+    default: () => [],
   },
 })
 const emit = defineEmits(['edit', 'view', 'toggle-status', 'selection-change'])
+
+// Lấy token
+const token = localStorage.getItem('token')
 
 // Selected items
 const selectedCoAos = ref([])
@@ -134,10 +137,15 @@ const toggleSelectAll = (e) => {
   selectedCoAos.value = e.target.checked ? coAos.value.map((c) => c.id) : []
 }
 watch(selectedCoAos, (val) => emit('selection-change', val))
+
 // Đổi trạng thái
 const toggleStatus = (c) => {
   c.trang_thai = c.trang_thai === 'Đang sử dụng' ? 'Ngừng sử dụng' : 'Đang sử dụng'
+
+  // Khi cần gửi request lên server kèm token:
+  emit('toggle-status', { id: c.id, trang_thai: c.trang_thai, token })
 }
+
 // Pagination
 const currentPage = ref(1)
 const itemsPerPage = ref(5)
@@ -156,6 +164,7 @@ const nextPage = () => {
   if (currentPage.value < totalPages.value) currentPage.value++
 }
 </script>
+
 
 <style scoped>
 .btn-toggle {

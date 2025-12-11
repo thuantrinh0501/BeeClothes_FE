@@ -19,7 +19,7 @@
         <thead class="table-light">
           <tr>
             <th class="p-2">STT</th>
-            <th class="p-2">Mã HĐ</th>
+            <th class="p-2">Mã Hóa Đơn</th>
             <th class="p-2">Khách Hàng</th>
             <th class="p-2">Nhân Viên</th>
             <th class="p-2">Loại</th>
@@ -60,8 +60,12 @@
               <span
                 class="badge px-3 py-2 text-light fw-semibold"
                 :class="hd.trang_thai ? 'bg-secondary' : 'bg-warning'"
-                style="cursor: pointer; user-select: none"
-                @click="openConfirmPaymentModal(hd)"
+                :style="
+                  hd.trang_thai
+                    ? 'cursor: not-allowed; opacity: 0.7;'
+                    : 'cursor: pointer; user-select: none;'
+                "
+                @click="hd.trang_thai ? null : openConfirmPaymentModal(hd)"
               >
                 {{ hd.trang_thai ? 'Đã thanh toán' : 'Chưa thanh toán' }}
               </span>
@@ -215,7 +219,7 @@
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
+import api from '@/config/axios'           // ĐÃ CÓ TOKEN + REFRESH TỰ ĐỘNG
 import { useToast } from 'vue-toastification'
 import QRCode from 'qrcode'
 
@@ -252,11 +256,13 @@ const tabs = [
 
 const tabCounts = ref({ all: 0, paid: 0, pending: 0, inactive: 0 })
 
+// LẤY SỐ LƯỢNG THEO TAB (có token)
 const fetchTabCounts = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/hoa-don/tab-counts')
+    const res = await api.get('/hoa-don/tab-counts')
     tabCounts.value = res.data
   } catch (err) {
+    // Fallback: tính từ danh sách hiện có (khi backend không hỗ trợ)
     const list = props.hoaDons
     const active = list.filter((hd) => hd.chi_tiet_active === true).length
     tabCounts.value = {
@@ -281,15 +287,14 @@ const displayHoaDons = computed(() => {
   if (currentTab.value === 'all') return list.filter((hd) => hd.chi_tiet_active)
   if (currentTab.value === 'inactive') return list.filter((hd) => !hd.chi_tiet_active)
   if (currentTab.value === 'paid') return list.filter((hd) => hd.trang_thai && hd.chi_tiet_active)
-  if (currentTab.value === 'pending')
-    return list.filter((hd) => !hd.trang_thai && hd.chi_tiet_active)
+  if (currentTab.value === 'pending') return list.filter((hd) => !hd.trang_thai && hd.chi_tiet_active)
   return list
 })
 
 const filteredTotalElements = computed(() => displayHoaDons.value.length)
 const startIndex = computed(() => (props.currentPage - 1) * props.pageSize)
 const endIndex = computed(() =>
-  Math.min(startIndex.value + props.pageSize, filteredTotalElements.value),
+  Math.min(startIndex.value + props.pageSize, filteredTotalElements.value)
 )
 
 const switchTab = async (tab) => {
@@ -304,7 +309,7 @@ const goToPage = (page) => {
   emit('update:current-page', page)
 }
 
-// TOGGLE CHI TIẾT
+// TOGGLE CHI TIẾT HOÁ ĐƠN (có token)
 const openConfirmToggleModal = (hd) => {
   toggleConfirmMessage.value = hd.chi_tiet_active
     ? 'Bạn có chắc muốn NGỪNG HOẠT ĐỘNG chi tiết hóa đơn này?'
@@ -319,7 +324,7 @@ const confirmToggle = async () => {
   const wasActive = hd.chi_tiet_active
 
   try {
-    await axios.put(`http://localhost:5000/api/hoa-don/chi-tiet/toggle-all/${hd.id}`)
+    await api.put(`/hoa-don/chi-tiet/toggle-all/${hd.id}`)
     await emit('reload-data')
     await fetchTabCounts()
     await nextTick()
@@ -342,11 +347,13 @@ const closeToggleConfirmModal = () => {
   pendingToggleHoaDon.value = null
 }
 
-// THANH TOÁN
+// THANH TOÁN HOÁ ĐƠN (có token)
 const openConfirmPaymentModal = (hd) => {
-  paymentConfirmMessage.value = hd.trang_thai
-    ? 'Bạn có chắc muốn đánh dấu hóa đơn này là CHƯA THANH TOÁN?'
-    : 'Bạn có chắc muốn đánh dấu hóa đơn này là ĐÃ THANH TOÁN?'
+  if (hd.trang_thai) {
+    toast.info('Hóa đơn đã thanh toán, không thể thay đổi!')
+    return
+  }
+  paymentConfirmMessage.value = 'Bạn có chắc muốn đánh dấu hóa đơn này là ĐÃ THANH TOÁN?'
   pendingPaymentHoaDon.value = hd
   showPaymentConfirmModal.value = true
 }
@@ -356,10 +363,10 @@ const confirmPaymentToggle = async () => {
   const hd = pendingPaymentHoaDon.value
 
   try {
-    await axios.post(`http://localhost:5000/api/hoa-don/toggle-payment/${hd.id}`)
+    await api.post(`/hoa-don/toggle-payment/${hd.id}`)
     await fetchTabCounts()
     await emit('reload-data')
-    toast.success(hd.trang_thai ? 'Đã đánh dấu chưa thanh toán!' : 'Đã đánh dấu đã thanh toán!')
+    toast.success('Đã đánh dấu đã thanh toán!')
   } catch (err) {
     toast.error('Lỗi cập nhật: ' + (err.response?.data?.message || err.message))
   } finally {
@@ -378,7 +385,7 @@ const handleDetail = (hd) => {
   router.push({ name: 'Chi Tiết Hóa Đơn', params: { id: hd.id } })
 }
 
-// QR
+// QR CODE
 const generateAndShowQR = async (hd) => {
   selectedHoaDon.value = hd
   qrBase64.value = null

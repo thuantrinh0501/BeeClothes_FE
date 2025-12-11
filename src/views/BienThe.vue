@@ -3,7 +3,6 @@
     <!-- Bộ lọc -->
     <LocBienThe
       v-model="filters"
-      @search="applyFilters"
       @reset="resetFilter"
       :chatLieuOptions="chatLieuOptions"
       :mauSacOptions="mauSacOptions"
@@ -12,15 +11,13 @@
 
     <!-- Bảng danh sách -->
     <TableBienThe
-      :items="filteredData"
+      :items="pagedData"
       :current-page="currentPage"
       :total-pages="totalPages"
       :tenSanPham="tenSanPham"
       @page-change="currentPage = $event"
-      @detail="viewDetail"
-      @bulk-delete="bulkDelete"
-      @bulk-edit="bulkEdit"
       @edit="openEdit"
+      @update-items="handleUpdateItems"
     />
 
     <!-- Form sửa biến thể -->
@@ -37,7 +34,6 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
-
 import LocBienThe from '@/components/chitietbienthe/LocBienThe.vue'
 import TableBienThe from '@/components/chitietbienthe/TableBienThe.vue'
 import SuaBienThe from '@/components/chitietbienthe/SuaBienThe.vue'
@@ -60,68 +56,69 @@ const filters = ref({
 const allData = ref([])
 const currentPage = ref(1)
 const perPage = 8
-const totalPages = computed(() => Math.ceil(filteredData.value.length / perPage))
 
 // Options combo box
 const chatLieuOptions = ref([])
 const mauSacOptions = ref([])
 const kichCoOptions = ref([])
 
-// Lọc dữ liệu
+// ------------------------------
+// Computed filtered data
+// ------------------------------
 const filteredData = computed(() => {
-  let data = allData.value
+  let data = [...allData.value]
 
-  // Tìm kiếm keyword trên tất cả các trường string
   if (filters.value.keyword) {
     const kw = filters.value.keyword.toLowerCase()
     data = data.filter((item) =>
-      Object.values(item).some(
-        (val) => val && typeof val === 'string' && val.toLowerCase().includes(kw),
-      ),
+      Object.values(item).some((val) => val && String(val).toLowerCase().includes(kw)),
     )
   }
-
-  // Lọc theo combo box
   if (filters.value.chatLieu) data = data.filter((i) => i.ten_chat_lieu === filters.value.chatLieu)
   if (filters.value.mauSac) data = data.filter((i) => i.ten_mau_sac === filters.value.mauSac)
   if (filters.value.kichCo) data = data.filter((i) => i.ten_kich_co === filters.value.kichCo)
-  if (filters.value.trangThai) {
-    const status = filters.value.trangThai
-    data = data.filter((i) => i.trang_thai === status)
-  }
+  if (filters.value.trangThai) data = data.filter((i) => i.trang_thai === filters.value.trangThai)
 
   return data
 })
 
+// Paginated data
+const pagedData = computed(() =>
+  filteredData.value.slice((currentPage.value - 1) * perPage, currentPage.value * perPage),
+)
+
+const totalPages = computed(() => Math.ceil(filteredData.value.length / perPage))
+
+// ------------------------------
 // Fetch dữ liệu từ server
+// ------------------------------
 async function fetchData(productId = null) {
   try {
-    let url = ''
-    if (productId) {
-      url = `http://localhost:5000/api/bien-the/byProduct/${productId}`
-      console.log('🚀 Fetch by product:', url)
-    } else {
-      url = `http://localhost:5000/api/bien-the`
-      console.log('🚀 Fetch all variants:', url)
-    }
+    const token = localStorage.getItem("token")
 
-    const res = await axios.get(url)
+    const url = productId
+      ? `http://localhost:5000/api/bien-the/byProduct/${productId}`
+      : `http://localhost:5000/api/bien-the`
 
-    // Chuẩn hóa trạng thái
+    const res = await axios.get(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+
     allData.value = res.data.map((i) => ({
       ...i,
-      trang_thai: i.trang_thai === 1 ? 'Còn hàng' : 'Hết hàng',
+      trang_thai: i.trang_thai === 1 || i.trang_thai === 'Còn hàng' ? 'Còn hàng' : 'Hết hàng',
     }))
 
-    // Lấy options combo box
+    // Options
     chatLieuOptions.value = [...new Set(allData.value.map((i) => i.ten_chat_lieu).filter(Boolean))]
     mauSacOptions.value = [...new Set(allData.value.map((i) => i.ten_mau_sac).filter(Boolean))]
     kichCoOptions.value = [...new Set(allData.value.map((i) => i.ten_kich_co).filter(Boolean))]
 
-    // Set tên sản phẩm hiển thị
+    // Tên sản phẩm
     tenSanPham.value = productId ? allData.value[0]?.ten_san_pham || '' : 'Tất cả sản phẩm'
 
-    // Reset trang hiện tại
     currentPage.value = 1
   } catch (err) {
     console.error('❌ Lỗi fetchData:', err)
@@ -132,43 +129,16 @@ async function fetchData(productId = null) {
 // Reset filter
 // ------------------------------
 async function resetFilter() {
-  // Reset filter về mặc định
-  filters.value = {
-    keyword: '',
-    chatLieu: '',
-    mauSac: '',
-    kichCo: '',
-    trangThai: '',
-  }
-
-  // Xóa id sản phẩm hiện tại để hiển thị tất cả biến thể
+  filters.value = { keyword: '', chatLieu: '', mauSac: '', kichCo: '', trangThai: '' }
   idSanPham.value = null
   tenSanPham.value = 'Tất cả sản phẩm'
-
-  // Reset trang hiện tại
   currentPage.value = 1
-
-  // Lấy lại tất cả dữ liệu
   await fetchData()
 }
 
-// Áp dụng filter
-function applyFilters() {
-  currentPage.value = 1
-}
-
-// Table actions
-function viewDetail(id) {
-  router.push(`/bienthe/${id}`)
-}
-function bulkDelete(ids) {
-  alert('Bulk delete: ' + ids.join(','))
-}
-function bulkEdit(payload) {
-  alert('Bulk edit: ' + JSON.stringify(payload))
-}
-
-// Sửa biến thể
+// ------------------------------
+// Edit variant
+// ------------------------------
 const selectedVariant = ref(null)
 const isEditing = ref(false)
 const openEdit = (item) => {
@@ -186,10 +156,16 @@ watch(
   { immediate: true },
 )
 
-onMounted(() => {
-  fetchData(idSanPham.value)
-})
+onMounted(() => fetchData(idSanPham.value))
+
+function handleUpdateItems(payload) {
+  const idx = allData.value.findIndex((i) => i.id === payload.id)
+  if (idx !== -1) {
+    allData.value[idx].trang_thai = payload.trang_thai
+  }
+}
 </script>
+
 
 <style scoped>
 .bt-page {

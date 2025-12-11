@@ -1,5 +1,5 @@
 // src/services/nhanVienService.js
-import axios from '@/config/Axios'
+import axios from '@/config/axios'
 
 const API_URL = '/nhan-vien' // Đảm bảo đúng với @RequestMapping("/api/nhan-vien")
 
@@ -43,6 +43,11 @@ save(nhanvien, id = null) {
     // Nếu dateStr từ input type="date", giá trị luôn là "YYYY-MM-DD"
     return dateStr.slice(0, 10) // lấy đúng 10 ký tự, bỏ thời gian
   }
+  
+ const normalizeText = (str) => {
+  if (!str) return ''
+  return str.trim().normalize('NFC') // ✅ fix dấu tiếng Việt
+}
 
   const formData = new FormData()
 
@@ -57,18 +62,18 @@ save(nhanvien, id = null) {
     tenPhanQuyen: nhanvien.tenPhanQuyen?.trim() || '',
     diaChiCuThe: nhanvien.diaChiCuThe?.trim() || '',
     tinhThanhPho:
-      typeof nhanvien.tinhThanhPho === 'object'
-        ? nhanvien.tinhThanhPho.name || ''
-        : nhanvien.tinhThanhPho || '',
-    quanHuyen:
-      typeof nhanvien.quanHuyen === 'object'
-        ? nhanvien.quanHuyen.name || ''
-        : nhanvien.quanHuyen || '',
-    xaPhuong:
-      typeof nhanvien.xaPhuong === 'object'
-        ? nhanvien.xaPhuong.name || ''
-        : nhanvien.xaPhuong || '',
-  }
+    typeof nhanvien.tinhThanhPho === 'object'
+      ? normalizeText(nhanvien.tinhThanhPho.name)
+      : normalizeText(nhanvien.tinhThanhPho),
+  quanHuyen:
+    typeof nhanvien.quanHuyen === 'object'
+      ? normalizeText(nhanvien.quanHuyen.name)
+      : normalizeText(nhanvien.quanHuyen),
+  xaPhuong:
+    typeof nhanvien.xaPhuong === 'object'
+      ? normalizeText(nhanvien.xaPhuong.name)
+      : normalizeText(nhanvien.xaPhuong),
+}
 
   Object.entries(fields).forEach(([key, value]) => {
     if (value !== null && value !== undefined && value !== '') {
@@ -77,7 +82,8 @@ save(nhanvien, id = null) {
   })
 
   if (nhanvien.gioiTinh !== null && nhanvien.gioiTinh !== undefined) {
-    formData.append('gioiTinh', nhanvien.gioiTinh ? 'true' : 'false')
+    // Gửi đúng kiểu number 1 = Nam, 0 = Nữ (chuẩn MySQL + Spring Boot)
+formData.append('gioiTinh', nhanvien.gioiTinh ? '1' : '0')
   }
 
   if (nhanvien.anhNhanVien instanceof File) {

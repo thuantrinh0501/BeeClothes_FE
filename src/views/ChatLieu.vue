@@ -32,10 +32,18 @@ const filters = ref({
   trangThai: '',
 })
 
-// Lấy dữ liệu từ API
+// ------------------- LẤY DỮ LIỆU TỪ API -------------------
 const fetchMaterials = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/chat-lieu')
+    const token = localStorage.getItem('token')
+    if (!token) {
+      alert('❌ Phiên đăng nhập hết hạn! Vui lòng đăng nhập lại.')
+      return
+    }
+
+    const res = await axios.get('http://localhost:5000/api/chat-lieu', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     materials.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy dữ liệu:', err)
@@ -43,7 +51,7 @@ const fetchMaterials = async () => {
 }
 onMounted(fetchMaterials)
 
-// Lọc chất liệu
+// ------------------- LỌC DỮ LIỆU -------------------
 const filteredMaterials = computed(() => {
   return materials.value.filter((m) => {
     const ten = m?.ten_chat_lieu?.toLowerCase() || ''
@@ -62,13 +70,12 @@ const filteredMaterials = computed(() => {
   })
 })
 
-// Mở modal thêm
+// ------------------- MODAL -------------------
 const openAddModal = () => {
   currentMaterial.value = null
   showModal.value = true
 }
 
-// Mở modal sửa
 const openEditModal = (material) => {
   currentMaterial.value = { ...material }
   showModal.value = true
@@ -82,8 +89,15 @@ const resetFilter = () => {
   filters.value = { maChatLieu: '', tenChatLieu: '', trangThai: '' }
 }
 
+// ------------------- LƯU / CẬP NHẬT -------------------
 const saveMaterial = async (data) => {
   try {
+    const token = localStorage.getItem('token')
+    if (!token) {
+      alert('❌ Phiên đăng nhập hết hạn! Vui lòng đăng nhập lại.')
+      return
+    }
+
     if (!data.ma_chat_lieu?.trim() || !data.ten_chat_lieu?.trim()) {
       alert('❌ Vui lòng nhập đầy đủ Mã và Tên chất liệu!')
       return
@@ -95,10 +109,14 @@ const saveMaterial = async (data) => {
     }
 
     if (data.id) {
-      await axios.put(`http://localhost:5000/api/chat-lieu/${data.id}`, payload)
+      await axios.put(`http://localhost:5000/api/chat-lieu/${data.id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       alert('✅ Cập nhật chất liệu thành công!')
     } else {
-      await axios.post('http://localhost:5000/api/chat-lieu', payload)
+      await axios.post('http://localhost:5000/api/chat-lieu', payload, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       alert('✅ Thêm chất liệu mới thành công!')
     }
 
@@ -109,10 +127,19 @@ const saveMaterial = async (data) => {
   }
 }
 
+// ------------------- XÓA -------------------
 const deleteMaterial = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa chất liệu này không?')) return
   try {
-    await axios.delete(`http://localhost:5000/api/chat-lieu/${id}`)
+    const token = localStorage.getItem('token')
+    if (!token) {
+      alert('❌ Phiên đăng nhập hết hạn! Vui lòng đăng nhập lại.')
+      return
+    }
+
+    await axios.delete(`http://localhost:5000/api/chat-lieu/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     alert('🗑️ Đã xóa chất liệu thành công!')
     fetchMaterials()
   } catch (err) {
@@ -120,6 +147,7 @@ const deleteMaterial = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {

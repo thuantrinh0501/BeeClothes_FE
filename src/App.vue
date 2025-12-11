@@ -5,11 +5,18 @@
       <Header :style="headerStyle" />
       <Sidebar />
       <main :style="mainStyle">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <!-- Route cần giữ trạng thái -->
+          <keep-alive>
+            <component v-if="$route.meta.keepAlive" :is="Component" />
+          </keep-alive>
+          <!-- Các route khác không giữ trạng thái -->
+          <component v-if="!$route.meta.keepAlive" :is="Component" />
+        </router-view>
       </main>
     </template>
 
-    <!-- TRƯỚC KHI ĐĂNG NHẬP: CHỈ HIỆN ROUTER-VIEW (tức là trang Login) -->
+    <!-- TRƯỚC KHI ĐĂNG NHẬP: CHỈ HIỆN ROUTER-VIEW (Login) -->
     <template v-else>
       <router-view />
     </template>
@@ -19,41 +26,37 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import Header from '@/components/Header.vue'
 import Sidebar from '@/components/Sidebar.vue'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
-// Kiểm tra trạng thái đăng nhập
-const isLoggedIn = ref(!!localStorage.getItem('token'))
+// Kiểm tra trạng thái đăng nhập dựa trên Pinia Store
+const isLoggedIn = ref(authStore.isAuthenticated)
 
-// Cập nhật lại khi token thay đổi (sau khi login/logout)
-const checkLoginStatus = () => {
-  isLoggedIn.value = !!localStorage.getItem('token')
-}
-
-// Lắng nghe sự kiện login/logout từ bất kỳ đâu (Login.vue sẽ dispatch)
+// Khi auth thay đổi, update UI
 const handleAuthChange = () => {
-  checkLoginStatus()
-  
-  // Sau khi login → tự động vào /home
-  if (isLoggedIn.value && router.currentRoute.value.path === '/') {
+  isLoggedIn.value = authStore.isAuthenticated
+
+  // Nếu logout, đưa về trang login
+  if (!isLoggedIn.value) {
+    router.push('/')
+  }
+  // Nếu login trên trang login, chuyển đến /home
+  else if (isLoggedIn.value && router.currentRoute.value.path === '/') {
     router.push('/home')
   }
 }
 
-onMounted(() => {
-  window.addEventListener('auth-change', handleAuthChange)
-  checkLoginStatus() // kiểm tra ngay khi load
-})
-
-onUnmounted(() => {
-  window.removeEventListener('auth-change', handleAuthChange)
-})
-
-// === Sidebar collapse (giữ nguyên logic cũ) ===
+// Sidebar collapse
 const isSidebarCollapsed = ref(true)
+const handleSidebarState = (event) => {
+  isSidebarCollapsed.value = event.detail.collapsed
+}
 
+// Styles động cho Header & Main
 const headerStyle = computed(() => ({
   position: 'fixed',
   top: 0,
@@ -74,17 +77,20 @@ const mainStyle = computed(() => ({
   background: '#f5f5f5',
 }))
 
-// Lắng nghe sidebar collapse
-const handleSidebarState = (event) => {
-  isSidebarCollapsed.value = event.detail.collapsed
-}
-
+// Mount / Unmount
 onMounted(() => {
+  window.addEventListener('auth-change', handleAuthChange)
   window.addEventListener('sidebar-state', handleSidebarState)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('auth-change', handleAuthChange)
   window.removeEventListener('sidebar-state', handleSidebarState)
+})
+
+// Đồng bộ trạng thái login giữa các tab
+window.addEventListener('storage', (event) => {
+  if (event.key === 'token') handleAuthChange()
 })
 </script>
 

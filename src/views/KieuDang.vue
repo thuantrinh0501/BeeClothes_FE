@@ -30,9 +30,16 @@ const showModal = ref(false)
 const currentKieuDang = ref(null)
 const filters = ref({ tenKieuDang: '', maKieuDang: '', trangThai: '' })
 
+// 🔑 Token từ localStorage
+const token = localStorage.getItem('token')
+const axiosAuth = axios.create({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
+// Lấy dữ liệu kiểu dáng
 const fetchKieuDangs = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/kieu-dang')
+    const res = await axiosAuth.get('http://localhost:5000/api/kieu-dang')
     kieuDangs.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy dữ liệu:', err)
@@ -40,6 +47,7 @@ const fetchKieuDangs = async () => {
 }
 onMounted(fetchKieuDangs)
 
+// Lọc kiểu dáng
 const filteredKieuDangs = computed(() =>
   kieuDangs.value.filter((m) => {
     const ten = m.ten_kieu_dang?.toLowerCase() || ''
@@ -56,6 +64,7 @@ const filteredKieuDangs = computed(() =>
   }),
 )
 
+// Modal CRUD
 const openAddModal = () => {
   currentKieuDang.value = null
   showModal.value = true
@@ -71,6 +80,7 @@ const resetFilter = () => {
   filters.value = { tenKieuDang: '', maKieuDang: '', trangThai: '' }
 }
 
+// Lưu kiểu dáng với token
 const saveKieuDang = async (data) => {
   try {
     if (!data.ten_kieu_dang?.trim() || !data.ma_kieu_dang?.trim()) {
@@ -78,8 +88,8 @@ const saveKieuDang = async (data) => {
       return
     }
     const payload = { ...data, trang_thai: data.trang_thai === 'Đang sử dụng' ? 1 : 0 }
-    if (data.id) await axios.put(`http://localhost:5000/api/kieu-dang/${data.id}`, payload)
-    else await axios.post('http://localhost:5000/api/kieu-dang', payload)
+    if (data.id) await axiosAuth.put(`http://localhost:5000/api/kieu-dang/${data.id}`, payload)
+    else await axiosAuth.post('http://localhost:5000/api/kieu-dang', payload)
     alert('✅ Lưu Kiểu Dáng thành công!')
     closeModal()
     fetchKieuDangs()
@@ -88,22 +98,24 @@ const saveKieuDang = async (data) => {
   }
 }
 
+// Xóa kiểu dáng với token
 const deleteKieuDang = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa Kiểu Dáng này không?')) return
   try {
-    await axios.delete(`http://localhost:5000/api/kieu-dang/${id}`)
+    await axiosAuth.delete(`http://localhost:5000/api/kieu-dang/${id}`)
     alert('🗑️ Đã xóa Kiểu Dáng!')
     fetchKieuDangs()
   } catch (err) {
     console.error('❌ Lỗi xóa Kiểu Dáng:', err)
   }
 }
+
+// Chi tiết kiểu dáng
 const showDetail = ref(false)
 const detailKieuDang = ref(null)
-
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/kieu-dang/${id}`)
+    const res = await axiosAuth.get(`http://localhost:5000/api/kieu-dang/${id}`)
     detailKieuDang.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -111,6 +123,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {

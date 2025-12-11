@@ -8,13 +8,20 @@
         <div class="col-md-6">
           <label class="form-label fw-semibold">Tên sản phẩm</label>
           <div class="d-flex gap-2">
-            <select v-model="form.san_pham" class="form-select">
+            <select v-model="form.san_pham" class="form-select" :disabled="isEmployee">
               <option value="">-- Chọn Sản Phẩm --</option>
               <option v-for="item in sanPhamOptions" :key="item.id" :value="item.ten_san_pham">
                 {{ item.ten_san_pham }}
               </option>
             </select>
-            <button type="button" class="btn btn-warning" @click="openModal('products')">➕</button>
+            <button
+              v-if="!isEmployee"
+              type="button"
+              class="btn btn-warning"
+              @click="openModal('products')"
+            >
+              ➕
+            </button>
           </div>
         </div>
 
@@ -22,13 +29,20 @@
         <div class="col-md-6">
           <label class="form-label fw-semibold">Danh mục</label>
           <div class="d-flex gap-2">
-            <select v-model="form.danh_muc" class="form-select">
+            <select v-model="form.danh_muc" class="form-select" :disabled="isEmployee">
               <option value="">-- Chọn danh mục --</option>
               <option v-for="i in danhMucOptions" :key="i.id" :value="i.ten_danh_muc">
                 {{ i.ten_danh_muc }}
               </option>
             </select>
-            <button type="button" class="btn btn-warning" @click="openModal('danh-muc')">➕</button>
+            <button
+              v-if="!isEmployee"
+              type="button"
+              class="btn btn-warning"
+              @click="openModal('danh-muc')"
+            >
+              ➕
+            </button>
           </div>
         </div>
 
@@ -36,13 +50,18 @@
         <div class="col-md-6">
           <label class="form-label fw-semibold">Chất liệu</label>
           <div class="d-flex gap-2">
-            <select v-model="form.chat_lieu" class="form-select">
+            <select v-model="form.chat_lieu" class="form-select" :disabled="isEmployee">
               <option value="">-- Chọn chất liệu --</option>
               <option v-for="i in chatLieuOptions" :key="i.id" :value="i.ten_chat_lieu">
                 {{ i.ten_chat_lieu }}
               </option>
             </select>
-            <button type="button" class="btn btn-warning" @click="openModal('chat-lieu')">
+            <button
+              v-if="!isEmployee"
+              type="button"
+              class="btn btn-warning"
+              @click="openModal('chat-lieu')"
+            >
               ➕
             </button>
           </div>
@@ -52,13 +71,18 @@
         <div class="col-md-6">
           <label class="form-label fw-semibold">Nhà sản xuất</label>
           <div class="d-flex gap-2">
-            <select v-model="form.nha_san_xuat" class="form-select">
+            <select v-model="form.nha_san_xuat" class="form-select" :disabled="isEmployee">
               <option value="">-- Chọn nhà sản xuất --</option>
               <option v-for="i in nhaSanXuatOptions" :key="i.id" :value="i.ten_nha_san_xuat">
                 {{ i.ten_nha_san_xuat }}
               </option>
             </select>
-            <button type="button" class="btn btn-warning" @click="openModal('nha-san-xuat')">
+            <button
+              v-if="!isEmployee"
+              type="button"
+              class="btn btn-warning"
+              @click="openModal('nha-san-xuat')"
+            >
               ➕
             </button>
           </div>
@@ -75,6 +99,7 @@
               placeholder="Chọn màu sắc..."
               label="ten_mau_sac"
               track-by="ten_mau_sac"
+              :disabled="isEmployee"
             >
               <template #option="{ option }">
                 <span
@@ -109,12 +134,17 @@
                     }"
                   ></span>
                   {{ option.ten_mau_sac }}
-                  <i class="multiselect__tag-icon" @click="remove(option)"></i>
+                  <i v-if="!isEmployee" class="multiselect__tag-icon" @click="remove(option)"></i>
                 </span>
               </template>
             </multiselect>
           </div>
-          <button type="button" class="btn btn-warning mt-2" @click="openModal('mau-sac')">
+          <button
+            v-if="!isEmployee"
+            type="button"
+            class="btn btn-warning mt-2"
+            @click="openModal('mau-sac')"
+          >
             ➕
           </button>
         </div>
@@ -128,8 +158,16 @@
               :options="kichCoOptions.map((k) => k.ten_kich_co)"
               :multiple="true"
               placeholder="Chọn kích cỡ..."
+              :disabled="isEmployee"
             />
-            <button type="button" class="btn btn-warning" @click="openModal('kich-co')">➕</button>
+            <button
+              v-if="!isEmployee"
+              type="button"
+              class="btn btn-warning"
+              @click="openModal('kich-co')"
+            >
+              ➕
+            </button>
           </div>
         </div>
       </div>
@@ -139,6 +177,7 @@
         <div class="d-flex justify-content-between align-items-center mb-2">
           <h5 class="fw-bold mb-0">📦 Danh sách biến thể</h5>
           <button
+            v-if="!isEmployee"
             class="btn btn-outline-danger btn-sm"
             :disabled="!selectedItems.length"
             @click="xoaNhieu"
@@ -148,7 +187,7 @@
         </div>
 
         <div
-          v-if="selectedItems.length"
+          v-if="selectedItems.length && !isEmployee"
           class="d-flex align-items-center justify-content-end gap-2 mb-3"
         >
           <input
@@ -178,6 +217,7 @@
                   :checked="isAllSelected"
                   :indeterminate="isIndeterminate"
                   @change="toggleSelectAll"
+                  :disabled="isEmployee"
                 />
               </th>
               <th>STT</th>
@@ -194,18 +234,14 @@
               :key="index"
               :class="{ 'table-secondary': selectedItems.includes(index) }"
             >
-              <td><input type="checkbox" v-model="selectedItems" :value="index" /></td>
+              <td><input type="checkbox" v-model="selectedItems" :value="index" :disabled="isEmployee" /></td>
               <td>{{ index + 1 }}</td>
               <td>{{ item.ten }}</td>
-              <td>
-                <input type="number" v-model.number="item.gia" class="form-control" min="0" />
-              </td>
-              <td>
-                <input type="number" v-model.number="item.so_luong" class="form-control" min="0" />
-              </td>
+              <td><input type="number" v-model.number="item.gia" class="form-control" min="0" :disabled="isEmployee" /></td>
+              <td><input type="number" v-model.number="item.so_luong" class="form-control" min="0" :disabled="isEmployee" /></td>
               <td>
                 <div class="d-flex flex-column align-items-center">
-                  <input type="file" accept="image/*" @change="uploadImage($event, index)" />
+                  <input type="file" accept="image/*" @change="uploadImage($event, index)" :disabled="isEmployee" />
                   <div v-if="item.preview" class="mt-2 position-relative">
                     <img
                       :src="item.preview"
@@ -215,6 +251,7 @@
                       style="object-fit: cover"
                     />
                     <button
+                      v-if="!isEmployee"
                       class="btn btn-sm btn-danger position-absolute top-0 end-0 translate-middle"
                       @click="removeImage(index)"
                     >
@@ -224,7 +261,11 @@
                 </div>
               </td>
               <td>
-                <button class="btn btn-sm btn-outline-danger" @click="removeChiTiet(index)">
+                <button
+                  v-if="!isEmployee"
+                  class="btn btn-sm btn-outline-danger"
+                  @click="removeChiTiet(index)"
+                >
                   🗑
                 </button>
               </td>
@@ -233,7 +274,7 @@
         </table>
       </div>
 
-      <div class="text-end mt-3">
+      <div class="text-end mt-3" v-if="!isEmployee">
         <button class="btn btn-warning px-4" @click="save">💾 Lưu</button>
         <button class="btn btn-secondary" @click="resetForm">🔄 Reset</button>
       </div>
@@ -247,11 +288,11 @@
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-              <input v-model="quickAddName" class="form-control" placeholder="Nhập tên mới..." />
+              <input v-model="quickAddName" class="form-control" placeholder="Nhập tên mới..." :disabled="isEmployee" />
             </div>
             <div class="modal-footer">
               <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-              <button class="btn btn-primary" @click="submitQuickAdd">Lưu</button>
+              <button v-if="!isEmployee" class="btn btn-primary" @click="submitQuickAdd">Lưu</button>
             </div>
           </div>
         </div>
@@ -262,7 +303,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, inject } from 'vue'
-import axios from 'axios'
+import axios from '@/config/axios'
 import Multiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.css'
 import * as bootstrap from 'bootstrap'
@@ -273,6 +314,17 @@ import { useToast } from 'vue-toastification'
 const toast = useToast()
 const router = useRouter()
 const currentProductId = inject('currentProductId', ref(null))
+
+// ✅ Lấy token từ localStorage
+const getAuthToken = () => {
+  return localStorage.getItem('token') || sessionStorage.getItem('token') || ''
+}
+
+// ✅ Tạo config header với token
+const getAuthHeaders = () => {
+  const token = getAuthToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
 
 const form = ref({
   san_pham: '',
@@ -319,13 +371,15 @@ onMounted(() => loadAll())
 
 async function loadAll() {
   try {
+    const headers = getAuthHeaders() // ✅ Lấy token header
+    
     const [sp, dm, cl, nsx, ms, kc] = await Promise.all([
-      axios.get('http://localhost:5000/api/products'),
-      axios.get('http://localhost:5000/api/danh-muc'),
-      axios.get('http://localhost:5000/api/chat-lieu'),
-      axios.get('http://localhost:5000/api/nha-san-xuat'),
-      axios.get('http://localhost:5000/api/mau-sac'),
-      axios.get('http://localhost:5000/api/kich-co'),
+      axios.get('http://localhost:5000/api/products', { headers }),
+      axios.get('http://localhost:5000/api/danh-muc', { headers }),
+      axios.get('http://localhost:5000/api/chat-lieu', { headers }),
+      axios.get('http://localhost:5000/api/nha-san-xuat', { headers }),
+      axios.get('http://localhost:5000/api/mau-sac', { headers }),
+      axios.get('http://localhost:5000/api/kich-co', { headers }),
     ])
 
     console.log('📦 Dữ liệu sản phẩm:', sp.data)
@@ -333,17 +387,15 @@ async function loadAll() {
     console.log('🎨 Dữ liệu màu sắc:', ms.data)
     console.log('📏 Dữ liệu kích cỡ:', kc.data)
 
-    // ✅ Đặt toàn bộ điều kiện trong cùng một hàm
     const activeFilter = (x) =>
       x.trang_thai === 1 ||
       x.trang_thai === '1' ||
       x.trang_thai === 'Đang sử dụng' ||
       x.trang_thai === true ||
-      x.trang_thai === 'Còn Hàng' // ✅ đúng chỗ
+      x.trang_thai === 'Còn Hàng'
 
     sanPhamOptions.value = sp.data
       .filter(activeFilter)
-      // ✅ loại bỏ trùng tên (dựa theo ten_san_pham)
       .filter(
         (item, index, self) =>
           index === self.findIndex((t) => t.ten_san_pham === item.ten_san_pham),
@@ -377,6 +429,7 @@ function taoSanPhamChiTiet() {
         so_luong: 0,
         anh: null,
         preview: null,
+        trang_thai: 1,
       })
     })
   })
@@ -463,37 +516,12 @@ async function submitQuickAdd() {
   }
 
   const apiMap = {
-    products: { url: 'products', field: 'tenSanPham' },
-    'danh-muc': { url: 'danh-muc', field: 'tenDanhMuc' },
-    'chat-lieu': { url: 'chat-lieu', field: 'tenChatLieu' },
-    'nha-san-xuat': { url: 'nha-san-xuat', field: 'tenNhaSanXuat' }, // ✅ fix
-    'mau-sac': { url: 'mau-sac', field: 'tenMauSac' },
-    'kich-co': { url: 'kich-co', field: 'tenKichCo' },
-  }
-
-  const isDuplicate = (optionsMap[typeToAdd.value] || []).some((item) => {
-    const name = quickAddName.value.trim().toLowerCase()
-    switch (typeToAdd.value) {
-      case 'products':
-        return (item.tenSanPham || item.ten_san_pham || '').trim().toLowerCase() === name
-      case 'danh-muc':
-        return (item.tenDanhMuc || item.ten_danh_muc || '').trim().toLowerCase() === name
-      case 'nha-san-xuat':
-        return (item.tenNhaSanXuat || item.ten_nha_san_xuat || '').trim().toLowerCase() === name
-      case 'chat-lieu':
-        return (item.tenChatLieu || item.ten_chat_lieu || '').trim().toLowerCase() === name
-      case 'mau-sac':
-        return (item.tenMauSac || item.ten_mau_sac || '').trim().toLowerCase() === name
-      case 'kich-co':
-        return (item.tenKichCo || item.ten_kich_co || '').trim().toLowerCase() === name
-      default:
-        return false
-    }
-  })
-
-  if (isDuplicate) {
-    toast('error', `❌${modalLabel[typeToAdd.value]} đã tồn tại!`)
-    return
+    products: { url: 'products', field: 'tenSanPham', data: sanPhamOptions },
+    'danh-muc': { url: 'danh-muc', field: 'tenDanhMuc', data: danhMucOptions },
+    'chat-lieu': { url: 'chat-lieu', field: 'tenChatLieu', data: chatLieuOptions },
+    'nha-san-xuat': { url: 'nha-san-xuat', field: 'tenNhaSanXuat', data: nhaSanXuatOptions },
+    'mau-sac': { url: 'mau-sac', field: 'tenMauSac', data: mauSacOptions },
+    'kich-co': { url: 'kich-co', field: 'tenKichCo', data: kichCoOptions },
   }
 
   const api = apiMap[typeToAdd.value]
@@ -502,20 +530,44 @@ async function submitQuickAdd() {
     return
   }
 
-  let url = `http://localhost:5000/api/${api.url}`
+  const isDuplicate = (api.data.value || []).some((item) => {
+    const name = quickAddName.value.trim().toLowerCase()
+    switch (typeToAdd.value) {
+      case 'products':
+        return (item.ten_san_pham || item.tenSanPham || '').trim().toLowerCase() === name
+      case 'danh-muc':
+        return (item.ten_danh_muc || item.tenDanhMuc || '').trim().toLowerCase() === name
+      case 'nha-san-xuat':
+        return (item.ten_nha_san_xuat || item.tenNhaSanXuat || '').trim().toLowerCase() === name
+      case 'chat-lieu':
+        return (item.ten_chat_lieu || item.tenChatLieu || '').trim().toLowerCase() === name
+      case 'mau-sac':
+        return (item.ten_mau_sac || item.tenMauSac || '').trim().toLowerCase() === name
+      case 'kich-co':
+        return (item.ten_kich_co || item.tenKichCo || '').trim().toLowerCase() === name
+      default:
+        return false
+    }
+  })
 
-  // 👉 Nếu là thêm nhanh sản phẩm thì gọi endpoint /quick-add
-  if (typeToAdd.value === 'products') {
-    url += '/quick-add'
+  if (isDuplicate) {
+    toast('error', `❌ ${modalLabel[typeToAdd.value]} đã tồn tại!`)
+    return
   }
 
+  let url = `http://localhost:5000/api/${api.url}`
+  if (typeToAdd.value === 'products') url += '/quick-add'
+
   try {
+    const headers = getAuthHeaders() // ✅ Lấy token header
+    
     const res = await axios.post(url, {
       [api.field]: quickAddName.value.trim(),
-    })
+    }, { headers })
 
     modalInstance.value.hide()
-    toast('success', `✅ Đã thêm ${modalLabel[typeToAdd.value]} thành công!`)
+    toast.success('✅ Đã thêm ' + modalLabel[typeToAdd.value] + ' thành công!')
+
     await loadAll()
 
     switch (typeToAdd.value) {
@@ -555,7 +607,7 @@ async function save() {
     showCancelButton: true,
     confirmButtonText: 'Đồng ý',
     cancelButtonText: 'Hủy',
-    confirmButtonColor: '#f59e0b', // 🟡 warning
+    confirmButtonColor: '#f59e0b',
     cancelButtonColor: '#6b7280',
   })
 
@@ -564,31 +616,33 @@ async function save() {
   try {
     const formData = new FormData()
 
-    // Thêm thông tin sản phẩm
     formData.append('ten_san_pham', form.value.san_pham)
     formData.append('danh_muc', form.value.danh_muc)
     formData.append('chat_lieu', form.value.chat_lieu)
     formData.append('nha_san_xuat', form.value.nha_san_xuat)
 
-    // Thêm biến thể (JSON) với camelCase trùng DTO
     const bienTheData = sanPhamChiTiet.value.map((item) => ({
       ten: item.ten,
       gia: item.gia,
-      soLuong: item.so_luong, // camelCase đúng DTO
+      soLuong: item.so_luong,
       giaBan: item.giaBan || item.gia,
+      trangThai: item.trang_thai,
     }))
     formData.append('bien_the', JSON.stringify(bienTheData))
 
-    // Thêm ảnh từng biến thể
     sanPhamChiTiet.value.forEach((item, index) => {
       if (item.anh instanceof File) {
         formData.append('images', item.anh)
       }
     })
 
-    // Gửi request
+    const headers = getAuthHeaders() // ✅ Lấy token header
+    
     const res = await axios.post('http://localhost:5000/api/products', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: {
+        ...headers,
+        'Content-Type': 'multipart/form-data'
+      },
     })
 
     if (res.data && res.data.id) {
@@ -609,6 +663,7 @@ async function save() {
   }
 }
 </script>
+
 
 <style scoped>
 .them-page {

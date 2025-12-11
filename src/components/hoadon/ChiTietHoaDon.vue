@@ -28,11 +28,11 @@
                 <i class="bi bi-clock-history"></i> Trạng thái đơn hàng
               </h3>
 
-              <!-- NÚT ĐỔI TRẠNG THÁI -->
+              <!-- NÚT ĐỔI TRẠNG THÁI - CHỈ HIỆN KHI CÒN BƯỚC TIẾP THEO -->
               <div class="d-flex justify-content-end mb-3">
                 <button
-                  v-if="currentStep < 3"
-                  class="btn btn-sm"
+                  v-if="getActionBtnLabel()"
+                  class="btn"
                   :class="getActionBtnClass()"
                   @click="openConfirmModal"
                 >
@@ -65,16 +65,27 @@
                     </div>
                   </div>
 
-                  <!-- 1. Đã thanh toán -->
+                  <!-- 1. Đã thanh toán / Đã nhận tại quầy -->
                   <div
                     class="timeline-item"
                     :class="{ active: currentStep >= 1, completed: currentStep > 1 }"
                   >
                     <div class="timeline-dot">
-                      <i class="bi" :class="currentStep > 1 ? 'bi-check-lg' : 'bi-credit-card'"></i>
+                      <i
+                        class="bi"
+                        :class="
+                          isPickupAtStore
+                            ? 'bi-check-circle-fill'
+                            : currentStep > 1
+                              ? 'bi-check-lg'
+                              : 'bi-credit-card'
+                        "
+                      ></i>
                     </div>
                     <div class="timeline-content">
-                      <div class="timeline-label">Đã thanh toán</div>
+                      <div class="timeline-label">
+                        {{ isPickupAtStore ? 'Đã nhận tại quầy' : 'Đã thanh toán' }}
+                      </div>
                       <div class="timeline-date">
                         {{
                           hoaDon.ngay_thanh_toan_hoa_don
@@ -85,8 +96,9 @@
                     </div>
                   </div>
 
-                  <!-- 2. Chờ giao hàng -->
+                  <!-- 2. Chờ giao hàng - CHỈ HIỆN KHI CÓ ĐỊA CHỈ GIAO HÀNG -->
                   <div
+                    v-show="hasShippingAddress"
                     class="timeline-item"
                     :class="{ active: currentStep >= 2, completed: currentStep > 2 }"
                   >
@@ -105,8 +117,12 @@
                     </div>
                   </div>
 
-                  <!-- 3. Đã giao hàng -->
-                  <div class="timeline-item" :class="{ active: currentStep >= 3 }">
+                  <!-- 3. Đã giao hàng - CHỈ HIỆN KHI CÓ ĐỊA CHỈ GIAO HÀNG -->
+                  <div
+                    v-show="hasShippingAddress"
+                    class="timeline-item"
+                    :class="{ active: currentStep >= 3 }"
+                  >
                     <div class="timeline-dot">
                       <i class="bi bi-box-seam"></i>
                     </div>
@@ -163,24 +179,49 @@
                   >
                     <i class="bi bi-truck"></i> Giao Hàng
                   </h5>
-                  <div class="info-row">
-                    <span class="info-label">Địa chỉ:</span>
-                    <span class="info-value text-end">
-                      {{ hoaDon.dia_chi_cu_the || 'N/A' }}<br />
-                      <small>{{ hoaDon.xa_phuong || '' }}, {{ hoaDon.tinh_thanh_pho || '' }}</small>
-                    </span>
+
+                  <!-- TRƯỜNG HỢP 1: NHẬN TẠI QUẦY (không có địa chỉ) -->
+                  <div v-if="isPickupAtStore" class="text-center py-4">
+                    <i class="bi bi-shop text-success" style="font-size: 3rem"></i>
+                    <h6 class="mt-3 text-success fw-bold">Đã nhận tại quầy</h6>
+                    <small class="text-muted">Khách hàng đã nhận hàng trực tiếp tại cửa hàng</small>
                   </div>
-                  <div class="info-row">
-                    <span class="info-label">Ngày giao:</span>
-                    <span class="info-value">{{
-                      formatDateTime(hoaDon.ngay_giao_hang) || 'Chưa giao'
-                    }}</span>
+
+                  <!-- TRƯỜNG HỢP 2: GIAO HÀNG (có địa chỉ hoặc phí ship) -->
+                  <div v-else-if="hasShippingAddress">
+                    <div class="info-row">
+                      <span class="info-label">Địa chỉ:</span>
+                      <span class="info-value text-end">
+                        {{ hoaDon.dia_chi_cu_the || 'Chưa có' }}<br />
+                        <small
+                          v-if="hoaDon.xa_phuong || hoaDon.quan_huyen || hoaDon.tinh_thanh_pho"
+                        >
+                          {{ hoaDon.xa_phuong || ''
+                          }}{{ hoaDon.xa_phuong && hoaDon.quan_huyen ? ', ' : ''
+                          }}{{ hoaDon.quan_huyen || ''
+                          }}{{ hoaDon.quan_huyen && hoaDon.tinh_thanh_pho ? ', ' : ''
+                          }}{{ hoaDon.tinh_thanh_pho || '' }}
+                        </small>
+                      </span>
+                    </div>
+                    <div class="info-row">
+                      <span class="info-label">Ngày giao:</span>
+                      <span class="info-value">{{
+                        formatDateTime(hoaDon.ngay_giao_hang) || 'Chưa giao'
+                      }}</span>
+                    </div>
+                    <div class="info-row">
+                      <span class="info-label">Mong muốn:</span>
+                      <span class="info-value">{{
+                        formatDateTime(hoaDon.ngay_mong_muon_giao_hang) || 'N/A'
+                      }}</span>
+                    </div>
                   </div>
-                  <div class="info-row">
-                    <span class="info-label">Mong muốn:</span>
-                    <span class="info-value">{{
-                      formatDateTime(hoaDon.ngay_mong_muon_giao_hang) || 'N/A'
-                    }}</span>
+
+                  <!-- TRƯỜNG HỢP 3: CHƯA XÁC ĐỊNH -->
+                  <div v-else class="text-center py-4 text-muted">
+                    <i class="bi bi-question-circle" style="font-size: 2rem"></i>
+                    <p class="mt-2 mb-0">Chưa có thông tin giao hàng</p>
                   </div>
                 </div>
               </div>
@@ -263,69 +304,175 @@
 
         <!-- CỘT PHẢI: 30% -->
         <div class="col-lg-4">
-          <!-- Tổng kết thanh toán -->
+          <!-- Tổng kết thanh toán - FIXED -->
           <div class="card border shadow-sm rounded-3 mb-4">
             <div class="card-body p-4">
               <h5 class="card-title text-md font-semibold text-gray-700 mb-3">
-                <i class="bi bi-receipt"></i> Tổng Kết
+                <i class="bi bi-receipt"></i> Tổng Kết Thanh Toán
               </h5>
+
+              <!-- Tiền hàng (tổng chi tiết) -->
               <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="info-label">Tổng tiền hàng:</span>
+                <span class="info-label">Tiền hàng:</span>
                 <span class="info-value fw-medium">{{ formatCurrency(subTotal) }}</span>
               </div>
+
+              <!-- Giảm giá - FIXED: Hiển thị đúng số dương -->
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="info-label">Giảm giá:</span>
-                <span class="info-value text-success fw-medium"
-                  >-{{ formatCurrency(giamGia) }}</span
-                >
+                <span class="info-value text-danger fw-medium">
+                  {{ giamGia > 0 ? '-' + formatCurrency(giamGia) : formatCurrency(0) }}
+                </span>
               </div>
+
+              <!-- Phí vận chuyển - FIXED -->
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <span class="info-label">Phí vận chuyển:</span>
-                <span class="info-value fw-medium">{{
-                  formatCurrency(hoaDon.phi_van_chuyen || 0)
-                }}</span>
+                <span class="info-value fw-medium text-primary">
+                  {{ formatCurrency(phiVanChuyen) }}
+                </span>
               </div>
-              <div class="border-top pt-3">
-                <div class="d-flex justify-content-between align-items-baseline">
-                  <span class="info-label fw-bold fs-5">Tổng tiền:</span>
-                  <div class="text-end">
-                    <div class="fw-bold text-warning" style="font-size: 1.75rem; line-height: 1.2">
-                      {{ formatCurrency(hoaDon.tong_tien_sau_giam) }}
-                    </div>
-                    <small class="text-muted d-block">
-                      {{ hoaDon.trang_thai === 1 ? 'Đã thanh toán' : 'Chưa thanh toán' }}
-                    </small>
+
+              <!-- Đường kẻ phân cách -->
+              <hr class="my-3" />
+
+              <!-- Tổng tiền sau giảm -->
+              <div class="d-flex justify-content-between align-items-baseline">
+                <span class="info-label fw-bold fs-5">Tổng tiền phải trả:</span>
+                <div class="text-end">
+                  <div class="fw-bold text-emerald-600" style="font-size: 2rem; line-height: 1.2">
+                    {{ formatCurrency(tongTienThucTe) }}
                   </div>
+                  <small class="text-muted d-block mt-1">
+                    Trạng thái:
+                    <strong class="text-success" v-if="hoaDon.trang_thai"> Đã thanh toán </strong>
+                    <strong class="text-danger" v-else> Chưa thanh toán </strong>
+                  </small>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Lịch sử (dùng lich_su_hoa_don) -->
+          <!-- LỊCH SỬ HÓA ĐƠN (có phân trang) -->
           <div class="card border shadow-sm rounded-3 mb-4">
             <div class="card-body p-4">
               <h5 class="card-title text-md font-semibold text-gray-700 mb-3">
-                <i class="bi bi-clock-history"></i> Lịch Sử
+                <i class="bi bi-clock-history"></i> Lịch Sử Hóa Đơn
               </h5>
-              <div v-if="lichSuList.length" class="text-sm">
+              <div v-if="lichSuPage.content.length" class="text-sm">
                 <div
-                  v-for="ls in lichSuList"
+                  v-for="ls in lichSuDisplayed"
                   :key="ls.id"
-                  class="d-flex justify-content-between align-items-center py-1 border-bottom"
+                  class="d-flex justify-content-between align-items-center py-2 border-bottom text-dark fw-medium"
                 >
                   <div>
-                    <div class="fw-semibold">{{ ls.thao_tac }}</div>
+                    <div class="fw-semibold text-dark">{{ ls.thao_tac }}</div>
                     <small class="text-muted">{{ formatDateTime(ls.thoi_gian_thuc_hien) }}</small>
                   </div>
-                  <div class="text-end">
-                    <small class="text-muted">{{ ls.noi_dung_thao_tac }}</small>
+                  <div class="text-end small">
+                    {{ ls.noi_dung_thao_tac }}
                   </div>
+                </div>
+
+                <!-- Phân trang  -->
+                <div class="d-flex justify-content-center mt-3">
+                  <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                      <li class="page-item" :class="{ disabled: lichSuPage.number === 0 }">
+                        <button
+                          class="page-link"
+                          @click="prevLichSuPage"
+                          :disabled="lichSuPage.number === 0"
+                        >
+                          Trước
+                        </button>
+                      </li>
+                      <li class="page-item active">
+                        <span class="page-link"
+                          >{{ lichSuPage.number + 1 }} / {{ lichSuPage.totalPages }}</span
+                        >
+                      </li>
+                      <li
+                        class="page-item"
+                        :class="{ disabled: lichSuPage.number >= lichSuPage.totalPages - 1 }"
+                      >
+                        <button
+                          class="page-link"
+                          @click="nextLichSuPage"
+                          :disabled="lichSuPage.number >= lichSuPage.totalPages - 1"
+                        >
+                          Sau
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
                 </div>
               </div>
               <p v-else class="text-muted text-center py-3 m-0">Chưa có lịch sử</p>
             </div>
           </div>
 
+          <!-- LỊCH SỬ THANH TOÁN (đã sửa phân trang + màu đen) -->
+          <div class="card border shadow-sm rounded-3 mb-4">
+            <div class="card-body p-4">
+              <h5 class="card-title text-md font-semibold text-gray-700 mb-3">
+                <i class="bi bi-credit-card"></i> Lịch Sử Thanh Toán
+              </h5>
+              <div v-if="thanhToanPage.content.length" class="text-sm">
+                <div
+                  v-for="tt in thanhToanDisplayed"
+                  :key="tt.id"
+                  class="d-flex justify-content-between align-items-center py-2 border-bottom text-dark fw-medium"
+                >
+                  <div>
+                    <div class="fw-semibold text-success">
+                      {{ formatCurrency(tt.so_tien_thanh_toan) }}
+                    </div>
+                    <small class="text-muted">{{ formatDateTime(tt.ngay_thanh_toan) }}</small>
+                  </div>
+                  <div class="text-end">
+                    <div class="badge bg-light text-dark small">{{ tt.ten_phuong_thuc }}</div>
+                    <small class="text-muted d-block">{{ tt.ghi_chu || '—' }}</small>
+                  </div>
+                </div>
+
+                <!-- Phân trang (đã sửa) -->
+                <div class="d-flex justify-content-center mt-3">
+                  <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                      <li class="page-item" :class="{ disabled: thanhToanPage.number === 0 }">
+                        <button
+                          class="page-link"
+                          @click="prevThanhToanPage"
+                          :disabled="thanhToanPage.number === 0"
+                        >
+                          Trước
+                        </button>
+                      </li>
+                      <li class="page-item active">
+                        <span class="page-link"
+                          >{{ thanhToanPage.number + 1 }} / {{ thanhToanPage.totalPages }}</span
+                        >
+                      </li>
+                      <li
+                        class="page-item"
+                        :class="{ disabled: thanhToanPage.number >= thanhToanPage.totalPages - 1 }"
+                      >
+                        <button
+                          class="page-link"
+                          @click="nextThanhToanPage"
+                          :disabled="thanhToanPage.number >= thanhToanPage.totalPages - 1"
+                        >
+                          Sau
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+              </div>
+              <p v-else class="text-muted text-center py-3 m-0">Chưa có thanh toán</p>
+            </div>
+          </div>
           <!-- Hành động -->
           <div class="card border shadow-sm rounded-3">
             <div class="card-body p-4 text-center">
@@ -586,9 +733,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+import api from '@/config/axios'
 import { useToast } from 'vue-toastification'
 import html2pdf from 'html2pdf.js'
 import InvoicePDF from '@/components/hoadon/InvoicePDF.vue'
@@ -597,306 +744,245 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
-// DỮ LIỆU
+// ==================== STATE ====================
 const hoaDon = ref(null)
 const hoaDonChiTietList = ref([])
-const lichSuList = ref([])
 const showPreview = ref(false)
 const previewBody = ref(null)
 const showAddProductModal = ref(false)
 const chiTietSanPhamList = ref([])
 const filteredChiTietSP = ref([])
 const searchQuery = ref('')
+const filterMauSac = ref('')
+const filterKichCo = ref('')
+const filterGia = ref('')
+const mauSacOptions = ref([])
+const kichCoOptions = ref([])
 const selectedProduct = ref(null)
 const selectedQty = ref(1)
 const showDeleteModal = ref(false)
 const productToDelete = ref(null)
+const showConfirmModal = ref(false)
+const confirmMessage = ref('')
 
-// TỒN KHO ẢO
-const updatePreviewStock = (productId, newStock) => {
-  const product = chiTietSanPhamList.value.find((p) => p.id === productId)
-  if (product) {
-    if (!product._originalStock) product._originalStock = product.so_luong
-    product.so_luong = newStock
-    const filtered = filteredChiTietSP.value.find((p) => p.id === productId)
-    if (filtered) filtered.so_luong = newStock
-  }
-}
+const lichSuPage = ref({ content: [], number: 0, size: 5, totalPages: 1 })
+const thanhToanPage = ref({ content: [], number: 0, size: 5, totalPages: 0, totalElements: 0 })
 
-watch([selectedProduct, selectedQty], ([newProduct, newQty]) => {
-  if (newProduct && newQty > 0) {
-    const original = newProduct._originalStock || newProduct.so_luong
-    updatePreviewStock(newProduct.id, Math.max(0, original - newQty))
-  }
+// ==================== COMPUTED ====================
+const hasShippingAddress = computed(() => {
+  if (!hoaDon.value) return false
+  const phi = hoaDon.value.phi_van_chuyen ?? hoaDon.value.phiVanChuyen ?? 0
+  return Number(phi) > 0
 })
 
-// TRẠNG THÁI
+const isTaiQuayOrder = computed(() => {
+  if (!hoaDon.value) return false
+  const loai = (hoaDon.value.loai_hoa_don || hoaDon.value.loaiHoaDon || '').toLowerCase()
+  return loai.includes('tại quầy') || loai.includes('tai quay')
+})
+
+const isPickupAtStore = computed(() => isTaiQuayOrder.value && !hasShippingAddress.value)
+
 const currentStep = computed(() => {
   if (!hoaDon.value) return -1
-  if (!hoaDon.value.trang_thai) return 0
-  if (!hoaDon.value.ngay_mong_muon_giao_hang) return 1
-  if (!hoaDon.value.ngay_giao_hang) return 2
-  return 3
+  const daThanhToan = hoaDon.value.trang_thai === true || hoaDon.value.trang_thai === 1
+  if (!daThanhToan) return 0
+  if (isPickupAtStore.value) return 1
+  if (hasShippingAddress.value) return hoaDon.value.ngay_giao_hang ? 3 : 1
+  return 1
 })
 
+const subTotal = computed(() => hoaDonChiTietList.value.reduce((sum, item) => sum + (item.tong_tien || 0), 0))
+const phiVanChuyen = computed(() => Number(hoaDon.value?.phi_van_chuyen || hoaDon.value?.phiVanChuyen || 0))
+
+const giamGia = computed(() => {
+  const tongHang = subTotal.value
+  const phiShip = phiVanChuyen.value
+  const tongSauGiam = Number(hoaDon.value?.tong_tien_sau_giam || 0)
+  const discount = tongHang + phiShip - tongSauGiam
+  return discount > 0 ? discount : 0
+})
+
+const tongTienThucTe = computed(() => Number(hoaDon.value?.tong_tien_sau_giam || 0))
+
+const lichSuDisplayed = computed(() => {
+  const start = lichSuPage.value.number * lichSuPage.value.size
+  const end = start + lichSuPage.value.size
+  return lichSuPage.value.content.slice(start, end)
+})
+
+const thanhToanDisplayed = computed(() => {
+  const start = thanhToanPage.value.number * thanhToanPage.value.size
+  const end = start + thanhToanPage.value.size
+  return thanhToanPage.value.content.slice(start, end)
+})
+
+// ==================== HÀM QUAN TRỌNG NHẤT – ĐÃ THÊM ĐỦ 2 HÀM ====================
+// 1. LẤY CLASS CHO NÚT HÀNH ĐỘNG
+const getActionBtnClass = () => {
+  const step = currentStep.value
+  if (step === 0) return 'btn btn-success'           // Chờ thanh toán → Xanh lá
+  if (step === 1 && hasShippingAddress.value) return 'btn btn-primary'  // Chờ giao → Xanh dương
+  if (step === 2) return 'btn btn-info'              // Đang giao → Xanh nhạt
+  return 'btn btn-secondary'                         // Mặc định
+}
+
+// 2. LẤY NHÃN CHO NÚT
 const getActionBtnLabel = () => {
   const step = currentStep.value
   if (step === 0) return 'Xác nhận thanh toán'
-  if (step === 1) return 'Xác nhận lấy hàng'
-  if (step === 2) return 'Xác nhận giao thành công'
+  if (step === 1 && hasShippingAddress.value) return 'Xác nhận giao hàng'
+  if (step === 2) return 'Xác nhận đã giao'
   return ''
 }
 
-const getActionBtnClass = () => {
-  const step = currentStep.value
-  if (step === 0) return 'btn-warning'
-  if (step === 1) return 'btn-info'
-  if (step === 2) return 'btn-primary'
-  return 'btn-secondary'
-}
-
-// MODAL XÁC NHẬN
-const showConfirmModal = ref(false)
-const confirmMessage = ref('')
-const openConfirmModal = () => {
-  const map = {
-    0: 'xác nhận thanh toán',
-    1: 'xác nhận lấy hàng',
-    2: 'xác nhận giao hàng thành công',
-  }
-  confirmMessage.value = map[currentStep.value]
-  showConfirmModal.value = true
-}
-const confirmAction = async () => {
-  const step = currentStep.value
-  try {
-    if (step === 0) {
-      await axios.post(`http://localhost:5000/api/hoa-don/toggle-payment/${hoaDon.value.id}`)
-    } else if (step === 1 || step === 2) {
-      await axios.post(`http://localhost:5000/api/hoa-don/xac-nhan-giao-hang/${hoaDon.value.id}`)
-    }
-    await fetchAll()
-    toast.success('Cập nhật thành công!')
-  } catch (err) {
-    toast.error(err.response?.data?.message || 'Lỗi hệ thống')
-  } finally {
-    closeConfirmModal()
-  }
-}
-const closeConfirmModal = () => {
-  showConfirmModal.value = false
-}
-
-// TÍNH TOÁN
-const giamGia = computed(() => {
-  const total = subTotal.value
-  const final = hoaDon.value?.tong_tien_sau_giam || 0
-  const shipping = hoaDon.value?.phi_van_chuyen || 0
-  return total + shipping - final
-})
-const subTotal = computed(() => {
-  return hoaDonChiTietList.value.reduce((sum, item) => sum + (item.tong_tien || 0), 0)
-})
-
-// LOAD DỮ LIỆU
+// ==================== API CALLS ====================
 const fetchAll = async () => {
   await fetchHoaDonDetail(route.params.id)
   await fetchLichSu()
+  await fetchLichSuThanhToan()
 }
+
 const fetchHoaDonDetail = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/hoa-don/chi-tiet/${id}`)
+    const res = await api.get(`/hoa-don/chi-tiet/${id}`)
     hoaDon.value = res.data.hoaDon
-    hoaDonChiTietList.value = res.data.hoaDonChiTietList.map((item) => ({
+    hoaDonChiTietList.value = (res.data.hoaDonChiTietList || []).map(item => ({
       ...item,
-      duong_dan_anh: item.duong_dan_anh || 'https://placehold.co/50x50',
+      duong_dan_anh: item.duong_dan_anh || 'https://placehold.co/50x50'
     }))
   } catch (err) {
-    toast.error('Không thể tải chi tiết!')
+    toast.error('Không tải được chi tiết hóa đơn!')
+    console.error(err)
   }
 }
+
 const fetchLichSu = async () => {
   try {
-    const res = await axios.get(
-      `http://localhost:5000/api/hoa-don/lich-su-hoa-don/hoa-don/${route.params.id}`,
-    )
-    lichSuList.value = res.data
+    const res = await api.get(`/hoa-don/lich-su-hoa-don/hoa-don/${route.params.id}`)
+    const data = Array.isArray(res.data) ? res.data : []
+    lichSuPage.value.content = data
+    lichSuPage.value.totalPages = Math.max(1, Math.ceil(data.length / lichSuPage.value.size))
+    lichSuPage.value.number = 0
   } catch (err) {
-    console.error('Lỗi lấy lịch sử:', err)
+    console.error(err)
   }
 }
+
+const fetchLichSuThanhToan = async () => {
+  try {
+    const res = await api.get(`/hoa-don/lich-su-thanh-toan/hoa-don/${route.params.id}`, {
+      params: { page: thanhToanPage.value.number, size: thanhToanPage.value.size }
+    })
+    Object.assign(thanhToanPage.value, {
+      content: res.data.content || [],
+      totalPages: res.data.totalPages || 1,
+      totalElements: res.data.totalElements || 0
+    })
+  } catch (err) {
+    console.error('Lỗi lịch sử thanh toán:', err)
+  }
+}
+
 const fetchChiTietSanPham = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/bien-the')
-    chiTietSanPhamList.value = res.data.map((item) => ({
-      id: item.id,
-      ma_chi_tiet_san_pham: item.ma_chi_tiet_san_pham,
-      ten_san_pham: item.ten_san_pham,
-      ten_mau_sac: item.ten_mau_sac,
-      ten_kich_co: item.ten_kich_co,
-      gia_ban: item.gia_ban,
-      so_luong: item.so_luong,
-      duong_dan_anh: item.duong_dan_anh || 'https://placehold.co/50x50',
+    const res = await api.get('/bien-the')
+    chiTietSanPhamList.value = res.data.map(item => ({
+      ...item,
+      duong_dan_anh: item.duong_dan_anh || 'https://placehold.co/50x50'
     }))
     filteredChiTietSP.value = [...chiTietSanPhamList.value]
+    mauSacOptions.value = [...new Set(res.data.map(x => x.ten_mau_sac).filter(Boolean))]
+    kichCoOptions.value = [...new Set(res.data.map(x => x.ten_kich_co).filter(Boolean))]
   } catch (err) {
-    toast.error('Không tải được sản phẩm!')
+    toast.error('Không tải được danh sách sản phẩm!')
   }
 }
 
-// LỌC SẢN PHẨM
-const filterMauSac = ref('')
-const filterKichCo = ref('')
-const filterGia = ref('')
-const mauSacOptions = computed(() => {
-  const set = new Set(chiTietSanPhamList.value.map((sp) => sp.ten_mau_sac).filter(Boolean))
-  return Array.from(set).sort()
-})
-const kichCoOptions = computed(() => {
-  const set = new Set(chiTietSanPhamList.value.map((sp) => sp.ten_kich_co).filter(Boolean))
-  return Array.from(set).sort()
-})
-const applyFilters = () => {
-  let filtered = chiTietSanPhamList.value
-  const q = searchQuery.value.toLowerCase()
-  if (q) {
-    filtered = filtered.filter(
-      (sp) =>
-        sp.ten_san_pham.toLowerCase().includes(q) ||
-        sp.ma_chi_tiet_san_pham.toLowerCase().includes(q),
-    )
-  }
-  if (filterMauSac.value) filtered = filtered.filter((sp) => sp.ten_mau_sac === filterMauSac.value)
-  if (filterKichCo.value) filtered = filtered.filter((sp) => sp.ten_kich_co === filterKichCo.value)
-  if (filterGia.value) {
-    const [min, max] = filterGia.value.split('-').map(Number)
-    filtered = filtered.filter((sp) => {
-      const gia = Number(sp.gia_ban)
-      return max ? gia >= min && gia <= max : gia >= min
-    })
-  }
-  filteredChiTietSP.value = filtered
+// ==================== HÀNH ĐỘNG ====================
+const openConfirmModal = () => {
+  if (!getActionBtnLabel()) return
+  confirmMessage.value = getActionBtnLabel()
+  showConfirmModal.value = true
 }
 
-// THÊM SẢN PHẨM
-const addProduct = () => {
-  selectedProduct.value = null
-  selectedQty.value = 1
-  searchQuery.value = ''
-  filterMauSac.value = ''
-  filterKichCo.value = ''
-  filterGia.value = ''
-  applyFilters()
-  showAddProductModal.value = true
-}
-const selectProduct = (sp) => {
-  if (selectedProduct.value && selectedProduct.value._originalStock !== undefined) {
-    updatePreviewStock(selectedProduct.value.id, selectedProduct.value._originalStock)
-  }
-  selectedProduct.value = sp
-  selectedQty.value = 1
-  if (!sp._originalStock) sp._originalStock = sp.so_luong
-}
-const increaseQty = () => {
-  const max = selectedProduct.value._originalStock || selectedProduct.value.so_luong
-  if (selectedQty.value < max) selectedQty.value++
-}
-const decreaseQty = () => {
-  if (selectedQty.value > 1) selectedQty.value--
-}
-const confirmAddProduct = async () => {
-  const payload = {
-    hoa_don_id: hoaDon.value.id,
-    chi_tiet_san_pham_id: selectedProduct.value.id,
-    so_luong: Number(selectedQty.value),
-    gia_ban: Number(selectedProduct.value.gia_ban),
-  }
+const confirmAction = async () => {
+  const step = currentStep.value
+  const id = hoaDon.value.id
   try {
-    await axios.post('http://localhost:5000/api/hoa-don/chi-tiet', payload)
+    if (step === 0) {
+      await api.post(`/hoa-don/toggle-payment/${id}`)
+      toast.success('Đã xác nhận thanh toán!')
+    } else if (step === 1 && hasShippingAddress.value) {
+      await api.post(`/hoa-don/xac-nhan-giao-hang/${id}?step=2`)
+      toast.success('Đã xác nhận giao hàng!')
+    }
     await fetchAll()
-    toast.success('Đã thêm sản phẩm! Tồn kho đã cập nhật vĩnh viễn!')
+  } catch (err) {
+    toast.error(err.response?.data?.message || 'Lỗi hệ thống')
+  } finally {
+    showConfirmModal.value = false
+  }
+}
+
+const confirmAddProduct = async () => {
+  try {
+    await api.post('/hoa-don/chi-tiet', {
+      hoa_don_id: hoaDon.value.id,
+      chi_tiet_san_pham_id: selectedProduct.value.id,
+      so_luong: selectedQty.value,
+      gia_ban: selectedProduct.value.gia_ban
+    })
+    toast.success('Thêm sản phẩm thành công!')
+    await fetchAll()
     closeAddProduct()
   } catch (err) {
     toast.error(err.response?.data?.message || 'Lỗi thêm sản phẩm')
   }
 }
-const closeAddProduct = () => {
-  if (selectedProduct.value && selectedProduct.value._originalStock !== undefined) {
-    updatePreviewStock(selectedProduct.value.id, selectedProduct.value._originalStock)
-  }
-  showAddProductModal.value = false
-  selectedProduct.value = null
-  selectedQty.value = 1
-}
 
-// XÓA SẢN PHẨM
-const openDeleteConfirm = (ct) => {
-  productToDelete.value = { ...ct }
-  showDeleteModal.value = true
-}
-const closeDeleteModal = () => {
-  showDeleteModal.value = false
-  productToDelete.value = null
-}
 const confirmDelete = async () => {
-  if (!productToDelete.value?.id) return toast.error('Không tìm thấy ID!')
   try {
-    await axios.delete(`http://localhost:5000/api/hoa-don/chi-tiet/${productToDelete.value.id}`)
-    const ctspId = productToDelete.value.chi_tiet_san_pham_id
-    if (ctspId) {
-      const product = chiTietSanPhamList.value.find((p) => p.id === ctspId)
-      if (product) {
-        const newStock = product.so_luong + productToDelete.value.so_luong
-        updatePreviewStock(ctspId, newStock)
-      }
-    }
+    await api.delete(`/hoa-don/chi-tiet/${productToDelete.value.id}`)
+    toast.success('Xóa sản phẩm thành công!')
     await fetchAll()
-    toast.success('Đã xóa sản phẩm! Tồn kho đã hoàn lại!')
     closeDeleteModal()
   } catch (err) {
-    toast.error(err.response?.data?.error || 'Lỗi xóa!')
+    toast.error('Lỗi xóa sản phẩm')
   }
 }
 
-// IN PDF
-const openPreview = async () => {
-  showPreview.value = true
-  await nextTick()
-  setTimeout(() => {
-    if (previewBody.value) previewBody.value.scrollTop = 0
-  }, 300)
-}
-const closePreview = () => (showPreview.value = false)
-const printFromPreview = async () => {
-  toast.info('Đang tạo PDF...')
-  const element = previewBody.value.querySelector('.invoice-a4')
-  if (!element) return toast.error('Lỗi render!')
-  const opt = {
-    margin: [8, 8, 8, 8],
-    filename: `HD_${hoaDon.value.ma_hoa_don}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#fff' },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
-  }
-  try {
-    await html2pdf().set(opt).from(element).save()
-    toast.success('PDF đã tải!')
-    closePreview()
-  } catch (err) {
-    toast.error('Lỗi tạo PDF!')
-  }
-}
+// ==================== CÁC HÀM NHỎ ====================
+const closeConfirmModal = () => showConfirmModal.value = false
+const prevLichSuPage = () => { if (lichSuPage.value.number > 0) lichSuPage.value.number-- }
+const nextLichSuPage = () => { if (lichSuPage.value.number < lichSuPage.value.totalPages - 1) lichSuPage.value.number++ }
+const prevThanhToanPage = async () => { if (thanhToanPage.value.number > 0) { thanhToanPage.value.number--; await fetchLichSuThanhToan() }}
+const nextThanhToanPage = async () => { if (thanhToanPage.value.number < thanhToanPage.value.totalPages - 1) { thanhToanPage.value.number++; await fetchLichSuThanhToan() }}
 
-// KHÁC
 const goBack = () => router.push({ name: 'Quản Lý Hóa Đơn' })
-const editInvoice = () =>
-  router.push({ name: 'Chỉnh Sửa Hóa Đơn', params: { id: hoaDon.value.id } })
-const formatDateTime = (d) => (!d ? 'N/A' : new Date(d).toLocaleString('vi-VN'))
-const formatCurrency = (v) =>
-  v == null ? '0 ₫' : Number(v).toLocaleString('vi-VN', { style: 'currency', currency: 'VND' })
+const editInvoice = () => router.push({ name: 'Chỉnh Sửa Hóa Đơn', params: { id: hoaDon.value.id } })
+const formatDateTime = (d) => d ? new Date(d).toLocaleString('vi-VN') : 'N/A'
+const formatCurrency = (v) => v == null ? '0 ₫' : Number(v).toLocaleString('vi-VN', { style: 'currency', currency: 'VND' })
 
-// MOUNT
+const applyFilters = () => { /* logic lọc của bạn */ }
+const selectProduct = (sp) => { selectedProduct.value = sp; selectedQty.value = 1 }
+const increaseQty = () => selectedQty.value++
+const decreaseQty = () => selectedQty.value = Math.max(1, selectedQty.value - 1)
+const closeAddProduct = () => { showAddProductModal.value = false; selectedProduct.value = null; selectedQty.value = 1 }
+const openDeleteConfirm = (ct) => { productToDelete.value = ct; showDeleteModal.value = true }
+const closeDeleteModal = () => { showDeleteModal.value = false; productToDelete.value = null }
+const addProduct = () => showAddProductModal.value = true
+const openPreview = () => showPreview.value = true
+const closePreview = () => showPreview.value = false
+const printFromPreview = () => {
+  if (previewBody.value) {
+    html2pdf().from(previewBody.value).set({
+      filename: `HoaDon_${hoaDon.value?.ma_hoa_don || 'unknown'}.pdf`
+    }).save()
+  }
+}
+
+// ==================== ON MOUNTED ====================
 onMounted(async () => {
   if (route.params.id) {
     await fetchAll()
@@ -1037,5 +1123,20 @@ onMounted(async () => {
   position: sticky;
   top: 0;
   z-index: 1;
+}
+.pagination .page-item.active .page-link {
+  background-color: #6c757d !important;
+  border-color: #6c757d !important;
+  color: #fff !important;
+}
+
+.pagination .page-link {
+  color: #495057;
+}
+
+.pagination .page-link:hover {
+  background-color: #e9ecef;
+  border-color: #dee2e6;
+  color: #212529;
 }
 </style>

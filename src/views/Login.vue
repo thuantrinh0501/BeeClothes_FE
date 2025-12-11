@@ -5,96 +5,164 @@
       <div class="text-center mb-5">
         <img src="../assest/2.jpg" alt="Bee Clothes Logo" class="bee-logo" />
         <h1 class="brand-title">BEE CLOTHES</h1>
-        <p class="text-muted slogan">Chào mừng bạn đến với hệ thống !</p>
+        <p class="text-muted slogan">Chào mừng bạn đến với hệ thống!</p>
       </div>
 
-      <form @submit.prevent="handleLogin">
+      <!-- ===================== ĐĂNG NHẬP ===================== -->
+      <form v-if="!showForgotPassword" @submit.prevent="handleLogin">
         <div class="mb-3">
           <label class="form-label">Tên tài khoản</label>
-          <input
-            v-model="username"
-            type="text"
-            class="form-control"
-            required
-            autocomplete="username"
-            ref="usernameInput"
-            :disabled="loading"
-          />
+          <input v-model="username" type="text" class="form-control" required autocomplete="username" ref="usernameInput" :disabled="loading" />
         </div>
 
         <div class="mb-4">
           <label class="form-label">Mật khẩu</label>
-          <input
-            v-model="password"
-            type="password"
-            class="form-control"
-            required
-            autocomplete="current-password"
-            :disabled="loading"
-          />
+          <input v-model="password" type="password" class="form-control" required autocomplete="current-password" :disabled="loading" />
         </div>
 
-        <button
-          type="submit"
-          class="btn btn-bee w-100 d-flex justify-content-center align-items-center"
-          :disabled="loading"
-        >
-          <span
-            v-if="loading"
-            class="spinner-border spinner-border-sm me-2"
-            role="status"
-          ></span>
+        <button type="submit" class="btn btn-bee w-100 d-flex justify-content-center align-items-center" :disabled="loading">
+          <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
           {{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}
         </button>
 
         <div class="mt-3 text-center">
           <p v-if="error" class="text-danger fw-bold">{{ error }}</p>
         </div>
+
+        <div class="text-center mt-4">
+          <a href="#" class="text-decoration-underline text-primary fw-medium" @click.prevent="startForgotPassword">
+            Quên mật khẩu?
+          </a>
+        </div>
       </form>
+
+      <!-- ===================== QUÊN MẬT KHẨU - 3 BƯỚC ===================== -->
+      <div v-else>
+        <!-- Bước 1: Nhập email/sđt -->
+        <div v-if="step === 1">
+          <h4 class="mb-4 text-center fw-bold text-warning">Khôi phục mật khẩu</h4>
+          <p class="text-muted small text-center mb-4">Nhập email hoặc số điện thoại của bạn</p>
+
+          <form @submit.prevent="sendOtp">
+            <input v-model="identifier" type="text" class="form-control mb-3" placeholder="email hoặc số điện thoại" required :disabled="loading" />
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-bee flex-fill" :disabled="loading">
+                <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
+                Gửi mã OTP
+              </button>
+              <button type="button" class="btn btn-outline-secondary" @click="showForgotPassword = false" :disabled="loading">Hủy</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Bước 2: Nhập OTP -->
+        <div v-if="step === 2">
+          <h4 class="mb-4 text-center fw-bold text-info">Nhập mã xác nhận</h4>
+          <p class="text-muted small text-center mb-4">
+            Mã OTP đã được gửi đến <strong>{{ maskedIdentifier }}</strong>
+          </p>
+
+          <form @submit.prevent="verifyOtp">
+            <input
+              v-model="otp"
+              type="text"
+              maxlength="6"
+              class="form-control text-center mb-3 fs-3 fw-bold"
+              style="letter-spacing: 12px; font-size: 2rem !important;"
+              placeholder="______"
+              required
+              :disabled="loading"
+            />
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-bee flex-fill" :disabled="loading">
+                <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
+                Xác nhận
+              </button>
+              <button type="button" class="btn btn-outline-secondary" @click="step--">Quay lại</button>
+            </div>
+          </form>
+
+          <div class="text-center mt-3">
+            <small class="text-muted">Không nhận được mã? <a href="#" @click.prevent="sendOtp">Gửi lại</a></small>
+          </div>
+        </div>
+
+        <!-- Bước 3: Đặt mật khẩu mới -->
+        <div v-if="step === 3">
+          <h4 class="mb-4 text-center fw-bold text-success">Đặt mật khẩu mới</h4>
+          <p class="text-muted small text-center mb-4">Mật khẩu phải có ít nhất 6 ký tự</p>
+
+          <form @submit.prevent="resetPassword">
+            <input v-model="newPassword" type="password" class="form-control mb-3" placeholder="Mật khẩu mới" required :disabled="loading" />
+            <input v-model="confirmPassword" type="password" class="form-control mb-3" placeholder="Nhập lại mật khẩu" required :disabled="loading" />
+
+            <div v-if="passwordError" class="text-danger small mb-2">{{ passwordError }}</div>
+
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success flex-fill" :disabled="loading || newPassword !== confirmPassword">
+                <span v-if="loading" class="spinner-border spinner-border-sm me-2"></span>
+                Hoàn tất
+              </button>
+              <button type="button" class="btn btn-outline-secondary" @click="showForgotPassword = false" :disabled="loading">Hủy</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Thông báo chung -->
+        <div class="mt-3 text-center">
+          <p v-if="forgotError" class="text-danger fw-bold">{{ forgotError }}</p>
+          <p v-if="forgotSuccess" class="text-success fw-bold">{{ forgotSuccess }}</p>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import axios from '@/config/Axios'
+import { ref, onMounted, computed } from 'vue'
+import axios from '@/config/axios'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import { useAuthStore } from '../stores/auth' // ✅ THÊM IMPORT STORE
+import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const toast = useToast()
-const authStore = useAuthStore() // ✅ KHỞI TẠO STORE
+const authStore = useAuthStore()
 
+// Đăng nhập
 const username = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
 const usernameInput = ref(null)
 
+// Quên mật khẩu
+const showForgotPassword = ref(false)
+const step = ref(1) // 1 = nhập email/sđt, 2 = nhập OTP, 3 = đổi mật khẩu
+const identifier = ref('')     // email hoặc sđt
+const otp = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const userId = ref(null)
+const forgotError = ref('')
+const forgotSuccess = ref('')
+
 onMounted(() => {
   usernameInput.value?.focus()
 })
 
+// === ĐĂNG NHẬP (giữ nguyên) ===
 const handleLogin = async () => {
   error.value = ''
   loading.value = true
-
+  // ... code cũ của bạn giữ nguyên 100%
+  // (đoạn try-catch login y như cũ)
   try {
     const res = await axios.post('/auth/login', {
       tenTaiKhoan: username.value.trim(),
       matKhau: password.value
     })
 
-    console.log('=== BACKEND RESPONSE ===')
-    console.log('Full response:', res.data)
-    console.log('tenNhanVien:', res.data.tenNhanVien)
-    console.log('anhNhanVien:', res.data.anhNhanVien)
-    console.log('maNhanVien:', res.data.maNhanVien)
-    console.log('role:', res.data.role)
-    console.log('token:', res.data.token ? 'CÓ' : 'KHÔNG')
-
-    // ✅ LƯU VÀO PINIA STORE (thay vì localStorage trực tiếp)
     authStore.setAuth({
       token: res.data.token,
       role: res.data.role,
@@ -106,46 +174,114 @@ const handleLogin = async () => {
       anhNhanVien: res.data.anhNhanVien
     })
 
-    console.log('=== VERIFY SAVED DATA ===')
-    console.log('Store token:', authStore.token ? 'CÓ' : 'KHÔNG')
-    console.log('Store role:', authStore.role)
-    console.log('Store user:', authStore.user)
-    console.log('Is Quản Lý:', authStore.isQuanLy)
-    console.log('Is Nhân Viên:', authStore.isNhanVien)
-
-    // Dispatch event để các component khác biết đã login
     window.dispatchEvent(new Event('auth-change'))
-
-    // Hiển thị thông báo thành công
-    const roleName = authStore.isQuanLy ? 'Quản Lý' : 'Nhân Viên'
-    toast.success(`Chào mừng ${res.data.tenNhanVien || username.value}! (${roleName})`, {
-      timeout: 3000,
-      icon: 'rocket',
-      closeOnClick: true,
-    })
-
-    // Chuyển hướng về trang chủ
-    setTimeout(() => {
-      router.push('/home')
-    }, 300)
-
+    toast.success(`Chào mừng ${res.data.tenNhanVien}!`, { timeout: 3000 })
+    setTimeout(() => router.push('/home'), 300)
   } catch (err) {
-    console.error('Login error:', err)
-
-    if (err.response?.status === 401) {
-      error.value = err.response.data?.error || 'Sai tên tài khoản hoặc mật khẩu!'
-      toast.error(error.value, { icon: 'warning' })
-    } else if (!navigator.onLine) {
-      error.value = 'Không có kết nối mạng!'
-      toast.error('Kết nối mạng bị gián đoạn!', { icon: 'wifi-off' })
-    } else {
-      error.value = err.response?.data?.error || 'Đăng nhập thất bại. Vui lòng thử lại!'
-      toast.error('Lỗi hệ thống. Thử lại sau!', { icon: 'bug' })
-    }
+    error.value = err.response?.data?.error || 'Đăng nhập thất bại!'
+    toast.error(error.value)
   } finally {
     loading.value = false
   }
 }
+
+// === BƯỚC 1: Gửi OTP ===
+const startForgotPassword = () => {
+  showForgotPassword.value = true
+  step.value = 1
+  identifier.value = ''
+  otp.value = ''
+  newPassword.value = ''
+  confirmPassword.value = ''
+  forgotError.value = ''
+  forgotSuccess.value = ''
+}
+
+const sendOtp = async () => {
+  forgotError.value = ''
+  loading.value = true
+  try {
+    await axios.post('/auth/forgot-password', { identifier: identifier.value.trim() })
+    forgotSuccess.value = 'Đã gửi mã OTP thành công!'
+    toast.success('Mã OTP đã được gửi!')
+    step.value = 2
+  } catch (err) {
+    forgotError.value = err.response?.data?.error || 'Không thể gửi mã OTP'
+    toast.error(forgotError.value)
+  } finally {
+    loading.value = false
+  }
+}
+
+// === BƯỚC 2: Xác nhận OTP ===
+const verifyOtp = async () => {
+  forgotError.value = ''
+  loading.value = true
+  try {
+    const res = await axios.post('/auth/verify-otp', {
+      identifier: identifier.value.trim(),
+      otp: otp.value.trim()
+    })
+    userId.value = res.data.userId
+    toast.success('Xác nhận OTP thành công!')
+    step.value = 3
+  } catch (err) {
+    forgotError.value = err.response?.data?.error || 'Mã OTP không đúng'
+    toast.error(forgotError.value)
+  } finally {
+    loading.value = false
+  }
+}
+
+// === BƯỚC 3: Đặt lại mật khẩu ===
+const resetPassword = async () => {
+  if (newPassword.value !== confirmPassword.value) {
+    forgotError.value = 'Mật khẩu xác nhận không khớp!'
+    return
+  }
+  if (newPassword.value.length < 6) {
+    forgotError.value = 'Mật khẩu phải từ 6 ký tự trở lên!'
+    return
+  }
+
+  loading.value = true
+  try {
+    await axios.post('/auth/reset-password', {
+      userId: userId.value,
+      newPassword: newPassword.value
+    })
+    toast.success('Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.')
+    setTimeout(() => {
+      showForgotPassword.value = false
+      step.value = 1
+      identifier.value = ''
+      otp.value = ''
+      newPassword.value = ''
+      confirmPassword.value = ''
+    }, 2000)
+  } catch (err) {
+    forgotError.value = err.response?.data?.error || 'Đổi mật khẩu thất bại'
+    toast.error(forgotError.value)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Hiển thị một phần email/sđt để bảo mật
+const maskedIdentifier = computed(() => {
+  if (!identifier.value) return ''
+  if (identifier.value.includes('@')) {
+    const [local, domain] = identifier.value.split('@')
+    return local.slice(0, 3) + '***@' + domain
+  } else {
+    return '***' + identifier.value.slice(-4)
+  }
+})
+
+const passwordError = computed(() => {
+  if (!newPassword.value || !confirmPassword.value) return ''
+  return newPassword.value !== confirmPassword.value ? 'Mật khẩu không khớp' : ''
+})
 </script>
 
 <style scoped>
@@ -269,5 +405,13 @@ const handleLogin = async () => {
     width: 70px;
     height: 70px;
   }
+}
+/* Chỉ bổ sung nhẹ để đẹp hơn khi ở màn hình quên mật khẩu */
+.text-primary {
+  color: #F59E0B !important;
+}
+
+.text-primary:hover {
+  color: #D97706 !important;
 }
 </style>

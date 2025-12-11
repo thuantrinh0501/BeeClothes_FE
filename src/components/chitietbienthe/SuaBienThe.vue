@@ -2,7 +2,7 @@
   <div class="edit-overlay">
     <div class="card shadow-lg p-4 border-0 edit-modal">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold">🛠 Cập nhật biến thể</h5>
+        <h5 class="fw-bold">Cập nhật biến thể</h5>
         <button class="btn-close" @click="close" />
       </div>
 
@@ -19,7 +19,10 @@
               style="width: 100px; height: 100px"
             >
               <img :src="variant.anh" alt="Ảnh sản phẩm" class="w-100 h-100 object-fit-cover" />
+
+              <!-- Chỉ QUẢN LÝ được xóa ảnh -->
               <button
+                v-if="auth.isQuanLy"
                 class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 p-1"
                 title="Xóa ảnh"
                 @click="removeImage"
@@ -28,17 +31,26 @@
               </button>
             </div>
 
-            <!-- Ô thêm ảnh -->
+            <!-- Chỉ QUẢN LÝ được thêm ảnh -->
             <label
+              v-if="auth.isQuanLy"
               for="uploadAnh"
               class="border rounded d-flex flex-column align-items-center justify-content-center"
               style="width: 100px; height: 100px; cursor: pointer; border-style: dashed"
             >
-              <span class="fs-4 text-muted">＋</span>
+              <span class="fs-4 text-muted">+</span>
               <small class="text-muted">Thêm</small>
             </label>
-            <input id="uploadAnh" type="file" accept="image/*" @change="handleImageChange" hidden />
+            <input
+              v-if="auth.isQuanLy"
+              id="uploadAnh"
+              type="file"
+              accept="image/*"
+              @change="handleImageChange"
+              hidden
+            />
           </div>
+
           <div v-if="variant.qr" class="mt-3 text-center">
             <h6 class="fw-semibold">Mã QR:</h6>
             <img :src="variant.qr" width="120" height="120" class="border rounded shadow-sm" />
@@ -51,7 +63,7 @@
         </div>
 
         <div class="col-md-8">
-          <!-- Tên sản phẩm -->
+          <!-- Tên sản phẩm (luôn disabled) -->
           <div class="mb-3">
             <label class="form-label fw-semibold">Tên sản phẩm</label>
             <input v-model="variant.ten_san_pham" class="form-control" disabled />
@@ -61,15 +73,25 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Giá bán</label>
-              <input v-model.number="variant.gia_ban" type="number" class="form-control" />
+              <input
+                v-model.number="variant.gia_ban"
+                type="number"
+                class="form-control"
+                :disabled="!auth.isQuanLy"
+              />
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Số lượng</label>
-              <input v-model.number="variant.so_luong" type="number" class="form-control" />
+              <input
+                v-model.number="variant.so_luong"
+                type="number"
+                class="form-control"
+                :disabled="!auth.isQuanLy"
+              />
             </div>
           </div>
 
-          <!-- Trạng thái -->
+          <!-- Trạng thái + Màu sắc -->
           <div class="row g-3 mb-3">
             <div class="col-md-6 d-flex align-items-center gap-3">
               <label class="form-label fw-semibold mb-0">Trạng thái</label>
@@ -80,6 +102,7 @@
                   v-model.number="variant.trang_thai_num"
                   :true-value="1"
                   :false-value="0"
+                  :disabled="!auth.isQuanLy"
                 />
                 <label class="form-check-label">
                   {{ variant.trang_thai_num === 1 ? 'Còn hàng' : 'Hết hàng' }}
@@ -96,8 +119,8 @@
                 track-by="id"
                 label="ten_mau_sac"
                 placeholder="Chọn màu sắc..."
+                :disabled="!auth.isQuanLy"
               >
-                <!-- Tag hiển thị màu -->
                 <template #tag="{ option, remove }">
                   <span
                     class="multiselect__tag"
@@ -121,15 +144,8 @@
                   </span>
                 </template>
 
-                <!-- Option dropdown -->
                 <template #option="{ option }">
-                  <span
-                    :style="{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }"
-                  >
+                  <span :style="{ display: 'inline-flex', alignItems: 'center', gap: '6px' }">
                     <span
                       :style="{
                         width: '12px',
@@ -157,11 +173,12 @@
                 track-by="id"
                 label="ten_kich_co"
                 placeholder="Chọn kích cỡ..."
+                :disabled="!auth.isQuanLy"
               />
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Danh mục</label>
-              <select v-model="variant.id_danh_muc" class="form-select">
+              <select v-model="variant.id_danh_muc" class="form-select" :disabled="!auth.isQuanLy">
                 <option value="">-- Chọn danh mục --</option>
                 <option v-for="i in danhMucOptions" :key="i.id" :value="i.id">
                   {{ i.ten_danh_muc }}
@@ -174,7 +191,7 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Nhà sản xuất</label>
-              <select v-model="variant.id_nha_san_xuat" class="form-select">
+              <select v-model="variant.id_nha_san_xuat" class="form-select" :disabled="!auth.isQuanLy">
                 <option value="">-- Chọn NSX --</option>
                 <option v-for="i in nhaSanXuatOptions" :key="i.id" :value="i.id">
                   {{ i.ten_nha_san_xuat }}
@@ -183,7 +200,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Chất liệu</label>
-              <select v-model="variant.id_chat_lieu" class="form-select">
+              <select v-model="variant.id_chat_lieu" class="form-select" :disabled="!auth.isQuanLy">
                 <option value="">-- Chọn chất liệu --</option>
                 <option v-for="i in chatLieuOptions" :key="i.id" :value="i.id">
                   {{ i.ten_chat_lieu }}
@@ -192,9 +209,21 @@
             </div>
           </div>
 
+          <!-- Nút hành động -->
           <div class="mt-4 d-flex gap-2">
-            <button class="btn btn-warning" @click="updateVariant">💾 Lưu thay đổi</button>
-            <button class="btn btn-secondary" @click="close">⬅ Đóng</button>
+            <!-- Chỉ QUẢN LÝ mới thấy nút Lưu -->
+            <button v-if="auth.isQuanLy" class="btn btn-warning" @click="updateVariant">
+              Lưu thay đổi
+            </button>
+
+            <!-- Nhân viên chỉ được đóng -->
+            <button class="btn btn-secondary" @click="close">Đóng</button>
+
+            <!-- Thông báo cho nhân viên -->
+            <div v-if="!auth.isQuanLy" class="text-danger fw-semibold ms-3 d-flex align-items-center">
+              <i class="bi bi-shield-lock me-2"></i>
+              Bạn không có quyền chỉnh sửa biến thể
+            </div>
           </div>
         </div>
       </div>
@@ -206,10 +235,22 @@
 
 <script setup>
 import { ref, watch, defineProps, getCurrentInstance, onMounted } from 'vue'
-import axios from 'axios'
+import axios from '@/config/axios.js' // ✅ SỬ DỤNG AXIOS CONFIG
 import Multiselect from 'vue-multiselect'
 import 'vue-multiselect/dist/vue-multiselect.css'
 import QRCode from 'qrcode'
+import { useAuthStore } from '@/stores/auth'
+import { useToast } from 'vue-toastification'
+import rawAxios from 'axios'
+
+
+const auth = useAuthStore()
+const toast = useToast()
+
+// ✅ BỎ INTERCEPTOR (đã có trong Axios.js)
+// =============================
+// LOGIC CHUNG
+// =============================
 const props = defineProps({ variantData: { type: Object, required: true } })
 const { emit } = getCurrentInstance()
 
@@ -221,39 +262,18 @@ const chatLieuOptions = ref([])
 const nhaSanXuatOptions = ref([])
 const mauSacOptions = ref([])
 const kichCoOptions = ref([])
-const downloadQR = async () => {
-  if (!variant.value.qr) {
-    alert('Không có mã QR để tải.')
-    return
-  }
 
-  try {
-    const response = await fetch(variant.value.qr, { mode: 'cors' })
-    const blob = await response.blob()
-    const url = URL.createObjectURL(blob)
-
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `QR_${variant.value.ten_san_pham || 'variant'}.png`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-
-    URL.revokeObjectURL(url)
-  } catch (error) {
-    console.error('❌ Lỗi khi tải mã QR:', error)
-    alert('Không thể tải mã QR. Vui lòng thử lại!')
-  }
-}
 const loadOptions = async () => {
   try {
+    // ✅ SỬ DỤNG AXIOS CONFIG - tự động thêm baseURL
     const [dm, cl, nsx, ms, kc] = await Promise.all([
-      axios.get('http://localhost:5000/api/danh-muc'),
-      axios.get('http://localhost:5000/api/chat-lieu'),
-      axios.get('http://localhost:5000/api/nha-san-xuat'),
-      axios.get('http://localhost:5000/api/mau-sac'),
-      axios.get('http://localhost:5000/api/kich-co'),
+      axios.get('/danh-muc'),
+      axios.get('/chat-lieu'),
+      axios.get('/nha-san-xuat'),
+      axios.get('/mau-sac'),
+      axios.get('/kich-co'),
     ])
+
     danhMucOptions.value = dm.data
     chatLieuOptions.value = cl.data
     nhaSanXuatOptions.value = nsx.data
@@ -261,85 +281,82 @@ const loadOptions = async () => {
     kichCoOptions.value = kc.data
     optionsLoaded.value = true
   } catch (err) {
-    console.error('❌ Lỗi load options:', err)
+    console.error('Lỗi load options:', err)
+    toast.error('Không tải được dữ liệu danh mục')
   }
 }
 
 onMounted(loadOptions)
 
-// watch variantData + optionsLoaded
 watch(
   [() => props.variantData, optionsLoaded],
   ([v, loaded]) => {
     if (!v || !loaded) return
 
     const copy = { ...v }
-
-    // Ảnh + QR
     copy.anh = v.duong_dan_anh?.trim() || null
-    copy.qr = v.qr?.trim() || null // ✅ gán QR từ backend
-
-    // 🧩 Thêm log kiểm tra
-    console.log('🧩 [DEBUG] QR từ backend:', v.qr)
-    console.log('🧩 [DEBUG] variant.qr sau khi gán:', copy.qr)
-
-    // Trạng thái
+    copy.qr = v.qr?.trim() || null
     copy.trang_thai_num = v.trang_thai === 'Còn hàng' ? 1 : 0
 
-    // Màu sắc, kích cỡ
     copy.mau_sac = v.ten_mau_sac ? [{ id: v.id_mau_sac, ten_mau_sac: v.ten_mau_sac }] : []
     copy.kich_co = v.ten_kich_co ? [{ id: v.id_kich_co, ten_kich_co: v.ten_kich_co }] : []
 
-    // Map danh mục, NSX, chất liệu
-    copy.id_danh_muc = danhMucOptions.value.find((o) => o.ten_danh_muc === v.ten_danh_muc)?.id || ''
-    copy.id_nha_san_xuat =
-      nhaSanXuatOptions.value.find((o) => o.ten_nha_san_xuat === v.ten_nha_san_xuat)?.id || ''
-    copy.id_chat_lieu =
-      chatLieuOptions.value.find((o) => o.ten_chat_lieu === v.ten_chat_lieu)?.id || ''
+    copy.id_danh_muc = danhMucOptions.value.find(o => o.ten_danh_muc === v.ten_danh_muc)?.id || ''
+    copy.id_nha_san_xuat = nhaSanXuatOptions.value.find(o => o.ten_nha_san_xuat === v.ten_nha_san_xuat)?.id || ''
+    copy.id_chat_lieu = chatLieuOptions.value.find(o => o.ten_chat_lieu === v.ten_chat_lieu)?.id || ''
 
     variant.value = copy
-
-    // 🧩 Log thêm để chắc chắn variant đã có QR
-    console.log('✅ [DEBUG] variant.value.qr hiện tại:', variant.value.qr)
   },
-  { immediate: true, deep: true },
+  { immediate: true, deep: true }
 )
 
 const close = () => emit('close')
 
 const updateVariant = async () => {
-  if (!variant.value) return
+  if (!auth.isQuanLy) {
+    toast.error('Bạn không có quyền cập nhật biến thể!')
+    return
+  }
 
   try {
-    // 1️⃣ Upload ảnh sản phẩm nếu có
+    // ===============================
+    // 1. UPLOAD ẢNH → CLOUDINARY
+    // ===============================
     if (variant.value.imageFile) {
       const cloudForm = new FormData()
       cloudForm.append('file', variant.value.imageFile)
       cloudForm.append('upload_preset', 'upload-img')
 
-      const cloudRes = await axios.post(
-        `https://api.cloudinary.com/v1_1/dirgswwyk/image/upload`,
-        cloudForm,
+      // ❗ Dùng axios gốc để tránh chèn Authorization
+      const cloudRes = await rawAxios.post(
+        'https://api.cloudinary.com/v1_1/dirgswwyk/image/upload',
+        cloudForm
       )
+
       variant.value.anh = cloudRes.data.secure_url
-      console.log('✅ Ảnh mới đã upload Cloudinary:', variant.value.anh)
     }
 
-    // 2️⃣ Tạo QR code mới dựa trên ID hoặc URL sản phẩm
-    const qrData = `https://shop.com/variant/${variant.value.id}` // hoặc bất kỳ dữ liệu nào bạn muốn
+    // ===============================
+    // 2. TẠO + UPLOAD QR CODE
+    // ===============================
+    const qrData = `https://shop.com/variant/${variant.value.id}`
     const qrDataUrl = await QRCode.toDataURL(qrData)
 
-    // Upload QR code lên Cloudinary
     const qrBlob = await (await fetch(qrDataUrl)).blob()
     const qrForm = new FormData()
     qrForm.append('file', qrBlob)
     qrForm.append('upload_preset', 'upload-img')
 
-    const qrRes = await axios.post(`https://api.cloudinary.com/v1_1/dirgswwyk/image/upload`, qrForm)
-    variant.value.qr = qrRes.data.secure_url
-    console.log('✅ QR code mới đã upload Cloudinary:', variant.value.qr)
+    const qrRes = await rawAxios.post(
+      'https://api.cloudinary.com/v1_1/dirgswwyk/image/upload',
+      qrForm
+    )
 
-    // 3️⃣ Tạo payload JSON
+    variant.value.qr = qrRes.data.secure_url
+
+    // ===============================
+    // 3. PAYLOAD GỬI BACKEND
+    // ===============================
     const payload = {
       tenSanPham: variant.value.ten_san_pham,
       tenDanhMuc: variant.value.ten_danh_muc,
@@ -354,69 +371,69 @@ const updateVariant = async () => {
       qr: variant.value.qr,
     }
 
-    // 4️⃣ Tạo FormData gửi lên backend
     const formData = new FormData()
     formData.append('data', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
 
-    // Gửi file ảnh nếu muốn backend lưu
     if (variant.value.imageFile) {
       formData.append('image', variant.value.imageFile)
     }
 
-    // 5️⃣ Gửi lên backend
-    const res = await axios.put(
-      `http://localhost:5000/api/bien-the/${variant.value.id}`,
-      formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } },
-    )
+    // ===============================
+    // 4. GỌI BACKEND
+    // ===============================
+    await axios.put(`/bien-the/${variant.value.id}`, formData)
 
-    alert(res.data.message || 'Cập nhật thành công')
+    toast.success('Cập nhật biến thể thành công!')
     emit('updated')
     emit('close')
-    window.location.reload()
+
   } catch (err) {
     console.error('❌ Lỗi cập nhật:', err)
-    alert('Cập nhật thất bại')
+    toast.error('Cập nhật thất bại: ' + (err.response?.data?.message || err.message))
   }
 }
 
-const colorMap = {
-  Đen: '#000000',
-  Trắng: '#ffffff',
-  'Xanh navy': '#001f3f',
-  Xám: '#808080',
-  Đỏ: '#ff0000',
-  'Xanh lá': '#008000',
-  Vàng: '#ffff00',
-  Hồng: '#ff69b4',
-  Be: '#f5f5dc',
-  Nâu: '#8b4513',
-}
 
-const getTextColor = (colorName) => {
-  const hex = colorMap[colorName] || '#fff'
-  const bigint = parseInt(hex.replace('#', ''), 16)
-  const r = (bigint >> 16) & 255,
-    g = (bigint >> 8) & 255,
-    b = bigint & 255
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000
-  return brightness > 125 ? '#000' : '#fff'
-}
-const handleImageChange = (e) => {
+
+const handleImageChange = e => {
   const file = e.target.files[0]
   if (!file) return
-
-  // Hiển thị ảnh local tạm thời
   variant.value.anh = URL.createObjectURL(file)
-
-  // Lưu file để upload thật khi nhấn "Lưu"
   variant.value.imageFile = file
-  console.log('🖼 Ảnh mới được chọn:', file.name)
 }
 
 const removeImage = () => {
   variant.value.anh = null
-  variant.value.id_anh_san_pham = null
+  variant.value.imageFile = null
+}
+
+const downloadQR = async () => {
+  if (!variant.value.qr) return
+  try {
+    const res = await fetch(variant.value.qr)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `QR_${variant.value.ten_san_pham || 'variant'}.png`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    toast.error('Không thể tải QR')
+  }
+}
+
+const colorMap = {
+  Đen: '#000000', Trắng: '#ffffff', 'Xanh navy': '#001f3f', Xám: '#808080',
+  Đỏ: '#ff0000', 'Xanh lá': '#008000', Vàng: '#ffff00', Hồng: '#ff69b4',
+  Be: '#f5f5dc', Nâu: '#8b4513'
+}
+
+const getTextColor = colorName => {
+  const hex = colorMap[colorName] || '#fff'
+  const bigint = parseInt(hex.replace('#', ''), 16)
+  const brightness = ((bigint >> 16 & 255) * 299 + (bigint >> 8 & 255) * 587 + (bigint & 255) * 114) / 1000
+  return brightness > 125 ? '#000' : '#fff'
 }
 </script>
 
@@ -431,7 +448,8 @@ const removeImage = () => {
   z-index: 1050;
 }
 .edit-modal {
-  width: 700px;
-  border-radius: 8px;
+  width: 720px;
+  max-width: 95vw;
+  border-radius: 12px;
 }
 </style>

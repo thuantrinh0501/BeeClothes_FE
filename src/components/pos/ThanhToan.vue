@@ -7,14 +7,19 @@
     <div class="card-body">
       <!-- Chọn phương thức nhận hàng -->
       <div class="mb-3">
-        <label class="me-3">
-          <input type="radio" value="store" v-model="deliveryMethod" /> Tại cửa hàng
-        </label>
-        <label> <input type="radio" value="delivery" v-model="deliveryMethod" /> Giao hàng </label>
+        <label class="fw-bold mb-2">Phương thức nhận hàng:</label>
+        <div>
+          <label class="me-3">
+            <input type="radio" value="store" v-model="deliveryMethod" /> Nhận tại cửa hàng
+          </label>
+          <label>
+            <input type="radio" value="delivery" v-model="deliveryMethod" /> Giao hàng (ship)
+          </label>
+        </div>
       </div>
 
-      <!-- Nhập địa chỉ giao hàng -->
-      <div v-if="deliveryMethod === 'delivery'" class="border p-3 mb-3 rounded">
+      <!-- Địa chỉ giao hàng - CHỈ HIỆN KHI CHỌN GIAO HÀNG -->
+      <div v-if="deliveryMethod === 'delivery'" class="border p-3 mb-3 rounded bg-light">
         <h6 class="fw-bold mb-2"><i class="fas fa-location-dot me-2"></i>Địa chỉ người nhận</h6>
         <div class="row g-2">
           <div class="col-md-6">
@@ -22,7 +27,7 @@
             <input
               v-model="receiver.name"
               type="text"
-              class="form-control"
+              class="form-control form-control-sm"
               placeholder="Nhập tên người nhận"
             />
           </div>
@@ -31,27 +36,26 @@
             <input
               v-model="receiver.phone"
               type="text"
-              class="form-control"
+              class="form-control form-control-sm"
               placeholder="Nhập số điện thoại"
             />
           </div>
           <div class="col-md-6">
             <label>Tỉnh/Thành phố</label>
-            <select v-model="receiver.city" class="form-select">
-              <option value="">-- Chọn tỉnh/thành phố --</option>
-              <option>Hà Nội</option>
-              <option>TP. Hồ Chí Minh</option>
-              <option>Đà Nẵng</option>
-              <option>Khác</option>
-            </select>
+            <input
+              v-model="receiver.city"
+              type="text"
+              class="form-control form-control-sm"
+              readonly
+            />
           </div>
           <div class="col-md-6">
             <label>Quận/Huyện</label>
             <input
               v-model="receiver.district"
               type="text"
-              class="form-control"
-              placeholder="Ví dụ: Ba Đình"
+              class="form-control form-control-sm"
+              readonly
             />
           </div>
           <div class="col-md-6">
@@ -59,8 +63,8 @@
             <input
               v-model="receiver.ward"
               type="text"
-              class="form-control"
-              placeholder="Ví dụ: Phường Công Vị"
+              class="form-control form-control-sm"
+              readonly
             />
           </div>
           <div class="col-md-6">
@@ -68,36 +72,38 @@
             <input
               v-model="receiver.address"
               type="text"
-              class="form-control"
-              placeholder="Ví dụ: 444 Đội Cấn"
+              class="form-control form-control-sm"
+              placeholder="Nhập địa chỉ cụ thể"
             />
           </div>
         </div>
 
         <div class="mt-3">
-          <label>Phí giao hàng (có thể nhập lại):</label>
+          <label>Phí giao hàng:</label>
           <input
             v-model.number="shippingFee"
             type="number"
-            class="form-control mt-1"
-            placeholder="Nhập phí ship (đ)"
+            class="form-control form-control-sm mt-1"
+            placeholder="Phí ship (đ)"
           />
-          <small class="text-muted">Gợi ý phí tự động theo khu vực, bạn có thể thay đổi.</small>
+          <small class="text-muted">Phí sẽ tự cập nhật khi thay đổi địa chỉ.</small>
         </div>
       </div>
 
       <!-- Thông tin đơn hàng -->
-      <div class="mb-3 d-flex justify-content-between">
+      <div class="mb-2 d-flex justify-content-between">
         <span>Tổng tiền hàng:</span>
         <strong>{{ totalAmount.toLocaleString() }}đ</strong>
       </div>
-      <div class="mb-3 d-flex justify-content-between">
+      <div class="mb-2 d-flex justify-content-between">
         <span>Giảm giá (phiếu):</span>
-        <strong>-{{ discount.toLocaleString() }}đ</strong>
+        <strong class="text-danger">-{{ discount.toLocaleString() }}đ</strong>
       </div>
-      <div v-if="deliveryMethod === 'delivery'" class="mb-3 d-flex justify-content-between">
+
+      <!-- Phí ship CHỈ HIỆN KHI CHỌN GIAO HÀNG -->
+      <div v-if="deliveryMethod === 'delivery'" class="mb-2 d-flex justify-content-between">
         <span>Phí giao hàng:</span>
-        <strong>{{ shippingFee.toLocaleString() }}đ</strong>
+        <strong class="text-primary">{{ shippingFee.toLocaleString() }}đ</strong>
       </div>
 
       <hr />
@@ -107,14 +113,17 @@
         <span class="text-danger">{{ finalAmount.toLocaleString() }}đ</span>
       </div>
 
-      <!-- Chọn phương thức thanh toán -->
+      <!-- Phương thức thanh toán -->
       <div class="mb-3">
-        <label class="me-3">
-          <input type="radio" value="cash" v-model="paymentMethod" /> Tiền mặt
-        </label>
-        <label>
-          <input type="radio" value="transfer" v-model="paymentMethod" /> Chuyển khoản
-        </label>
+        <label class="fw-bold mb-2">Phương thức thanh toán:</label>
+        <div>
+          <label class="me-3">
+            <input type="radio" value="cash" v-model="paymentMethod" /> Tiền mặt
+          </label>
+          <label>
+            <input type="radio" value="transfer" v-model="paymentMethod" /> Chuyển khoản
+          </label>
+        </div>
       </div>
 
       <!-- Thanh toán tiền mặt -->
@@ -127,42 +136,26 @@
           placeholder="Nhập số tiền khách đưa"
         />
         <div class="mt-2">
-          Tiền thừa: <strong>{{ changeAmount.toLocaleString() }}đ</strong>
+          Tiền thừa: <strong class="text-success">{{ changeAmount.toLocaleString() }}đ</strong>
         </div>
       </div>
 
       <!-- Thanh toán chuyển khoản -->
       <div v-else-if="paymentMethod === 'transfer'" class="mb-3">
-        <!-- Nếu tại cửa hàng: hiển thị QR -->
-        <div v-if="deliveryMethod === 'store'">
-          <label>Quét QR để thanh toán:</label>
-          <div class="border p-3 mt-1 text-center">
-            <img :src="qrCodeUrl" alt="QR code" />
-          </div>
-        </div>
-
-        <!-- Nếu giao hàng: nhập mã giao dịch -->
-        <div v-else>
-          <label>Mã giao dịch:</label>
-          <input
-            type="text"
-            v-model="transactionCode"
-            class="form-control mt-1"
-            placeholder="MGGxxxxxx"
-          />
-          <button class="btn btn-sm btn-outline-secondary mt-2" @click="generateTransactionCode">
-            Tạo mã mới
-          </button>
+        <label>Quét QR để thanh toán:</label>
+        <div class="border p-3 mt-1 text-center bg-light">
+          <img :src="qrCodeUrl" alt="QR code" style="max-width: 200px" />
         </div>
       </div>
 
       <!-- Nút xác nhận thanh toán -->
       <button
-        class="btn btn-warning w-100 mt-3"
+        class="btn btn-warning w-100 mt-3 fw-bold"
         @click="submitPayment"
         :disabled="cart.length === 0 || (paymentMethod === 'cash' && amountGiven < finalAmount)"
       >
-        Hoàn thành thanh toán
+        <i class="fas fa-check-circle me-2"></i>
+        {{ deliveryMethod === 'delivery' ? 'Xác nhận đơn hàng' : 'Hoàn thành thanh toán' }}
       </button>
     </div>
   </div>
@@ -171,7 +164,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 
-// --- Props ---
 const props = defineProps({
   cart: { type: Array, default: () => [] },
   voucher: Object,
@@ -181,7 +173,9 @@ const props = defineProps({
 
 const emit = defineEmits(['submit'])
 
-// --- Tổng tiền hàng ---
+/* ---------------------------------------------------
+   TỔNG TIỀN HÀNG
+--------------------------------------------------- */
 const totalAmount = computed(() =>
   props.cart.reduce(
     (sum, item) => sum + (item.gia_ban ?? 0) * (item.so_luong ?? item.soLuong ?? 0),
@@ -189,119 +183,186 @@ const totalAmount = computed(() =>
   ),
 )
 
-// --- Giảm giá ---
+/* ---------------------------------------------------
+   GIẢM GIÁ
+--------------------------------------------------- */
 const discount = computed(() => {
   if (!props.voucher) return 0
-  const loaiGiam = props.voucher.loaiGiamGia || props.voucher.loai_giam_gia
-  const giaTri = props.voucher.giaTriGiam ?? props.voucher.gia_tri_giam ?? 0
-  return loaiGiam === 'PERCENT' ? (totalAmount.value * giaTri) / 100 : giaTri
+
+  let type = props.voucher.loaiGiam || props.voucher.loai_giam || 'FIXED'
+  type = type.toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_').toUpperCase().trim()
+
+  let rawValue = props.voucher.giaTriGiam ?? props.voucher.gia_tri_giam ?? 0
+  if (typeof rawValue === 'string') {
+    rawValue = rawValue.replace(/[^0-9.]/g, '')
+  }
+  rawValue = Number(rawValue) || 0
+
+  // Kiểm tra loại giảm giá (hỗ trợ nhiều biến thể, bao gồm tiếng Việt không dấu)
+  const isPercent = ['PERCENT', 'PERCENTAGE', 'PHAN_TRAM', '%', '1'].includes(type)
+
+  if (isPercent) {
+    let percent = rawValue
+    if (percent > 0 && percent <= 1) {
+      percent *= 100
+    }
+    percent = Math.max(0, Math.min(100, percent))
+    const discountAmount = Math.round((totalAmount.value * percent) / 100)
+    return Math.min(discountAmount, totalAmount.value)
+  } else {
+    // FIXED: giảm cố định
+    const fixed = Math.max(0, rawValue)
+    return Math.min(fixed, totalAmount.value)
+  }
 })
 
-// --- Giao hàng ---
-const deliveryMethod = ref(props.loaiHoaDon === 'ONLINE' ? 'delivery' : 'store')
-const shippingFee = ref(0)
-const receiver = ref({ name: '', phone: '', city: '', district: '', ward: '', address: '' })
+/* ---------------------------------------------------
+   DELIVERY METHOD: STORE / DELIVERY
+--------------------------------------------------- */
+const deliveryMethod = ref('store') // Mặc định nhận tại quầy
 
+const receiver = ref({
+  name: '',
+  phone: '',
+  city: '',
+  district: '',
+  ward: '',
+  address: '',
+})
+
+/* ---------------------------------------------------
+   PHÍ SHIP - CHỈ TÍNH KHI CHỌN GIAO HÀNG
+--------------------------------------------------- */
+const shippingFee = ref(0)
+
+const provinceFee = {
+  'Thành phố Hà Nội': 15000,
+  'TP Hồ Chí Minh': 20000,
+  'Đà Nẵng': 22000,
+}
+
+const districtFee = {
+  'Huyện Chương Mỹ': 5000,
+  'Quận Hà Đông': 7000,
+  'Quận Hoàn Kiếm': 9000,
+}
+
+const wardFee = {
+  'Xã Trung Hòa': 3000,
+  'Xã Đồng Phú': 4000,
+  'Phường Phúc La': 6000,
+}
+
+function calcShipping() {
+  const p = provinceFee[receiver.value.city] ?? 20000
+  const d = districtFee[receiver.value.district] ?? 8000
+  const w = wardFee[receiver.value.ward] ?? 3000
+  shippingFee.value = p + d + w
+}
+
+/* ---------------------------------------------------
+   WATCH CUSTOMER → GÁN ĐỊA CHỈ
+--------------------------------------------------- */
 watch(
   [() => props.customer, () => deliveryMethod.value],
   ([customer, method]) => {
-    if (method === 'delivery' && customer) {
-      receiver.value.name = customer.ten_khach_hang || ''
-      receiver.value.phone = customer.so_dien_thoai || ''
-      if (customer.dia_chi_khach_hang?.length) {
-        const addr = customer.dia_chi_khach_hang[0]
-        receiver.value.city = addr.tinh_thanh_pho || ''
-        receiver.value.district = addr.quan_huyen || ''
-        receiver.value.ward = addr.xa_phuong || ''
-        receiver.value.address = addr.dia_chi_cu_the || ''
-      }
-    } else if (method === 'store') {
+    if (method !== 'delivery' || !customer) {
       receiver.value = { name: '', phone: '', city: '', district: '', ward: '', address: '' }
       shippingFee.value = 0
+      return
     }
+    receiver.value.name = customer.ten_khach_hang || ''
+    receiver.value.phone = customer.so_dien_thoai || ''
+    const addr = customer.dia_chi_khach_hang?.[0]
+    if (addr) {
+      receiver.value.city = addr.tinh_thanh_pho || ''
+      receiver.value.district = addr.quan_huyen || ''
+      receiver.value.ward = addr.xa_phuong || ''
+      receiver.value.address = addr.dia_chi_cu_the || ''
+    }
+    calcShipping()
   },
   { immediate: true },
 )
 
 watch(
-  () => receiver.value.city,
-  (city) => {
-    if (!city) return
-    if (city === 'Hà Nội' || city === 'TP. Hồ Chí Minh') shippingFee.value = 20000
-    else if (city === 'Đà Nẵng') shippingFee.value = 25000
-    else shippingFee.value = 30000
+  receiver,
+  () => {
+    if (deliveryMethod.value === 'delivery') calcShipping()
   },
+  { deep: true },
 )
 
-// --- Thành tiền ---
-const finalAmount = computed(() =>
-  Math.max(
-    totalAmount.value -
-      discount.value +
-      (deliveryMethod.value === 'delivery' ? shippingFee.value : 0),
-    0,
-  ),
-)
+/* ---------------------------------------------------
+   THÀNH TIỀN
+--------------------------------------------------- */
+const finalAmount = computed(() => {
+  const base = totalAmount.value - discount.value
+  const shipping = deliveryMethod.value === 'delivery' ? shippingFee.value : 0
+  return Math.max(base + shipping, 0)
+})
 
-// --- Thanh toán ---
-const paymentMethod = ref(props.loaiHoaDon === 'ONLINE' ? 'transfer' : 'cash')
+/* ---------------------------------------------------
+   PHƯƠNG THỨC THANH TOÁN
+--------------------------------------------------- */
+const paymentMethod = ref('cash')
 const amountGiven = ref(0)
 const changeAmount = computed(() => Math.max(amountGiven.value - finalAmount.value, 0))
 
-// --- Mã giao dịch ---
-const transactionCode = ref('')
-const generatedCodes = ref(new Set())
-
-function generateTransactionCode() {
-  let code
-  do {
-    const rand = Math.floor(100000 + Math.random() * 900000)
-    code = `MGG${rand}`
-  } while (generatedCodes.value.has(code))
-  generatedCodes.value.add(code)
-  transactionCode.value = code
-}
-
-// --- QR code cho tại cửa hàng ---
-const qrCodeUrl = ref('')
-watch([deliveryMethod, transactionCode, paymentMethod], () => {
-  if (deliveryMethod.value === 'store' && paymentMethod.value === 'transfer') {
-    qrCodeUrl.value = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${transactionCode.value || 'HD123456'}`
-  }
+/* ---------------------------------------------------
+   QR CODE
+--------------------------------------------------- */
+const qrCodeUrl = computed(() => {
+  const amount = finalAmount.value
+  const info = `Thanh toan don hang - So tien: ${amount}d`
+  return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(info)}`
 })
 
-// --- Watch thanh toán ---
-watch(paymentMethod, (val) => {
-  if (val === 'cash') amountGiven.value = 0
-  else if (val === 'transfer') generateTransactionCode()
-})
-
-// --- Submit ---
+/* ---------------------------------------------------
+   SUBMIT THANH TOÁN
+--------------------------------------------------- */
 function submitPayment() {
+  // Kiểm tra tiền khách đưa nếu thanh toán tiền mặt
   if (paymentMethod.value === 'cash' && amountGiven.value < finalAmount.value) {
     alert('Số tiền khách đưa chưa đủ!')
     return
   }
 
-  // Quy tắc trạng thái
-  let trangThai
-  if (paymentMethod.value === 'cash') trangThai = true
-  else if (paymentMethod.value === 'transfer' && deliveryMethod.value === 'store') trangThai = true
-  else trangThai = false
+  // Xác định trạng thái hóa đơn
+  // Tại quầy LUÔN = đã thanh toán (true)
+  // Giao hàng = chờ giao (false nếu chưa xác nhận thanh toán)
+  const trangThai = true // Vì đang ở POS tại quầy nên luôn thanh toán ngay
 
+  // Emit dữ liệu cho parent xử lý
   emit('submit', {
     cart: props.cart,
     totalAmount: totalAmount.value,
     discount: discount.value,
     shippingFee: deliveryMethod.value === 'delivery' ? shippingFee.value : 0,
     finalAmount: finalAmount.value,
+
     paymentMethod: paymentMethod.value,
     deliveryMethod: deliveryMethod.value,
     receiver: deliveryMethod.value === 'delivery' ? receiver.value : null,
+
     amountGiven: paymentMethod.value === 'cash' ? amountGiven.value : null,
     change: paymentMethod.value === 'cash' ? changeAmount.value : null,
-    transactionCode: paymentMethod.value === 'transfer' ? transactionCode.value : null,
+
+    // trạng thái backend
     trang_thai: trangThai,
   })
 }
 </script>
+
+<style scoped>
+.card-header {
+  font-weight: 600;
+}
+label {
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+input[type='radio'] {
+  margin-right: 0.5rem;
+}
+</style>

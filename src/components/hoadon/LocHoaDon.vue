@@ -11,7 +11,7 @@
             type="text"
             class="form-control"
             :value="localFilters.keyword"
-            placeholder="Tên KH hoặc mã HD"
+            placeholder="Tên Khách hàng hoặc mã Hóa đơn"
             @input="onKeywordInput"
           />
         </div>
@@ -154,7 +154,7 @@ function onKeywordInput(e) {
 const loaiHoaDonOptions = [
   { value: '', label: 'Tất cả' },
   { value: 'ONLINE', label: 'Online' },
-  { value: 'Offline', label: 'Offline' },
+  { value: 'Tại quầy', label: 'Tại quầy' },
 ]
 const trangThaiOptions = [
   { value: '', label: 'Tất cả' },

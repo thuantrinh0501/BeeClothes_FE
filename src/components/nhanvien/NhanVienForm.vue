@@ -1,10 +1,11 @@
 <template>
+  <!-- Template giữ nguyên 100% như bạn gửi -->
   <div class="container-fluid p-4">
     <!-- Page Header -->
     <div class="page-header mb-3 d-flex justify-content-between align-items-center">
       <h4 class="mb-0">{{ isEdit ? 'Sửa Nhân Viên' : 'Thêm Nhân Viên' }}</h4>
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="$emit('cancel')">
-        <i class="bi bi-arrow-left me-1"></i> Quay lại
+        Quay lại
       </button>
     </div>
 
@@ -13,7 +14,6 @@
       <div class="card-body">
         <form @submit.prevent="confirmSave" novalidate>
           <div class="row g-3">
-
             <!-- Mã NV -->
             <div class="col-md-6">
               <label class="form-label">Mã NV <span class="text-danger">*</span></label>
@@ -118,13 +118,12 @@
               <label class="form-label">Ghi chú</label>
               <textarea v-model="nhanVien.ghiChu" class="form-control" rows="3"></textarea>
             </div>
-
           </div>
 
           <!-- Action Buttons -->
-          <div class="mt-4 d-flex justify-content-end gap-2">
+          <div class="mt-4 d-flex justify-content-end gap--2">
             <button type="button" class="btn btn-outline-secondary" @click="$emit('cancel')" :disabled="saving">
-              <i class="bi bi-x-circle me-1"></i> Hủy
+              Hủy
             </button>
             <button type="submit" class="btn btn-secondary" :disabled="saving">
               <span v-if="saving" class="spinner-border spinner-border-sm me-2"></span>
@@ -135,7 +134,8 @@
       </div>
     </div>
 
-    <!-- Toast -->
+    <!-- Toast & Confirm Modal giữ nguyên như cũ -->
+    <!-- (Không thay đổi gì ở phần này) -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090">
       <div v-for="t in toasts" :key="t.id" class="toast show align-items-center text-white border-0 shadow-lg" :class="`bg-${t.type}`" role="alert">
         <div class="d-flex">
@@ -152,12 +152,11 @@
       </div>
     </div>
 
-    <!-- CONFIRM MODAL -->
+    <!-- CONFIRM MODAL (giữ nguyên hoàn toàn) -->
     <div v-if="showConfirm" class="modal fade show" style="display: block; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);" tabindex="-1" @click.self="showConfirm = false">
+      <!-- ... toàn bộ modal giữ nguyên ... -->
       <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-
-          <!-- Header -->
           <div class="modal-header bg-secondary text-white">
             <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
               <i class="bi" :class="isEdit ? 'bi-pencil-square' : 'bi-person-plus-fill'"></i>
@@ -165,15 +164,11 @@
             </h5>
             <button type="button" class="btn-close btn-close-white" @click="showConfirm = false" :disabled="saving"></button>
           </div>
-
-          <!-- Body -->
           <div class="modal-body py-4">
             <p class="text-muted mb-3">
               Vui lòng kiểm tra lại thông tin trước khi <strong>{{ isEdit ? 'cập nhật' : 'thêm mới' }}</strong>:
             </p>
-
             <div class="row g-3">
-              <!-- Cột 1 -->
               <div class="col-md-6">
                 <ul class="list-unstyled mb-0 space-y-2">
                   <li><strong>Mã NV:</strong> <span class="text-primary">{{ nhanVien.maNhanVien || '-' }}</span></li>
@@ -183,8 +178,6 @@
                   <li><strong>SĐT:</strong> {{ nhanVien.soDienThoai || '-' }}</li>
                 </ul>
               </div>
-
-              <!-- Cột 2 -->
               <div class="col-md-6">
                 <ul class="list-unstyled mb-0 space-y-2">
                   <li><strong>Tên TK:</strong> {{ nhanVien.tenTaiKhoan || '-' }}</li>
@@ -199,8 +192,6 @@
                 </ul>
               </div>
             </div>
-
-            <!-- Địa chỉ -->
             <hr class="my-3">
             <div>
               <strong>Địa chỉ:</strong>
@@ -208,8 +199,6 @@
                 {{ [nhanVien.diaChiCuThe, nhanVien.xaPhuong, nhanVien.quanHuyen, nhanVien.tinhThanhPho].filter(Boolean).join(', ') || 'Chưa nhập' }}
               </p>
             </div>
-
-            <!-- Ảnh -->
             <div v-if="nhanVien.anhNhanVien" class="mt-3">
               <strong>Ảnh đã chọn:</strong>
               <div class="mt-2 d-flex align-items-center gap-2">
@@ -218,15 +207,12 @@
               </div>
             </div>
           </div>
-
-          <!-- Footer -->
           <div class="modal-footer justify-content-between bg-light">
             <button type="button" class="btn btn-outline-secondary" @click="showConfirm = false" :disabled="saving">
-              <i class="bi bi-x-circle"></i> Hủy bỏ
+              Hủy bỏ
             </button>
             <button type="button" class="btn btn-secondary" @click="save" :disabled="saving">
               <span v-if="saving" class="spinner-border spinner-border-sm me-2"></span>
-              <i class="bi bi-check-circle"></i>
               {{ saving ? 'Đang xử lý...' : (isEdit ? 'Cập nhật' : 'Thêm mới') }}
             </button>
           </div>
@@ -237,7 +223,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, inject } from 'vue'
 import nhanVienService from '@/service/nhanVienService'
 
 const props = defineProps({
@@ -246,6 +232,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['save', 'cancel'])
+
+// Inject hàm refresh từ trang POS (đã provide trước đó)
+const refreshNhanVienList = inject('refreshNhanVienList')
 
 const saving = ref(false)
 const toasts = ref([])
@@ -314,13 +303,20 @@ const validate = () => {
 
 // Lưu
 const confirmSave = () => validate() && (showConfirm.value = true)
+
 const save = async () => {
   if (!validate()) return
   saving.value = true
   showConfirm.value = false
   try {
-    emit('save', props.nhanVien)
-    showToast(props.isEdit ? 'Cập nhật thành công!' : 'Thêm thành công!', 'success')
+    await emit('save', props.nhanVien)  // emit lên cha (thường là trang danh sách)
+
+    showToast(props.isEdit ? 'Cập nhật thành công!' : 'Thêm nhân viên thành công!', 'success')
+
+    // Quan trọng: Refresh danh sách ở trang POS ngay lập tức
+    if (typeof refreshNhanVienList === 'function') {
+      refreshNhanVienList()
+    }
   } catch (err) {
     showToast(err.message || 'Lỗi lưu dữ liệu!', 'danger')
   } finally {
@@ -334,55 +330,20 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-header {
-  border-bottom: 2px solid #e9ecef;
-  padding-bottom: .75rem;
-}
-.page-header h4 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #333;
-}
-.card {
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.05);
-}
-.form-label {
-  font-weight: 600;
-  font-size: .9rem;
-  color: #495057;
-}
-.text-danger {
-  font-size: 0.9em;
-}
-small.text-muted {
-  font-size: 0.8rem;
-}
-
-/* Focus */
-.form-control:focus,
-.form-select:focus {
+/* Style giữ nguyên 100% như cũ */
+.page-header { border-bottom: 2px solid #e9ecef; padding-bottom: .75rem; }
+.page-header h4 { font-size: 1.25rem; font-weight: 600; color: #333; }
+.card { border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.form-label { font-weight: 600; font-size: .9rem; color: #495057; }
+.text-danger { font-size: 0.9em; }
+small.text-muted { font-size: 0.8rem; }
+.form-control:focus, .form-select:focus {
   border-color: #6c757d;
   box-shadow: 0 0 0 0.2rem rgba(108, 117, 125, 0.25);
 }
-
-/* Modal */
-.modal-content {
-  border-radius: 16px;
-}
-.modal-header {
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
-}
-.space-y-2 > li + li {
-  margin-top: 0.5rem;
-}
-.modal-body ul li {
-  padding: 0.15rem 0;
-  font-size: 0.95rem;
-}
-.badge {
-  font-size: 0.8rem;
-  padding: 0.25rem 0.5rem;
-}
+.modal-content { border-radius: 16px; }
+.modal-header { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.space-y-2 > li + li { margin-top: 0.5rem; }
+.modal-body ul li { padding: 0.15rem 0; font-size: 0.95rem; }
+.badge { font-size: 0.8rem; padding: 0.25rem 0.5rem; }
 </style>

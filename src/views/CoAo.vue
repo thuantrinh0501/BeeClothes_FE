@@ -30,9 +30,16 @@ const showModal = ref(false)
 const currentCoAo = ref(null)
 const filters = ref({ tenCoAo: '', maCoAo: '', trangThai: '' })
 
+// 🔑 Lấy token từ localStorage
+const token = localStorage.getItem('token')
+const axiosAuth = axios.create({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
+// Lấy dữ liệu Cổ Áo
 const fetchCoAos = async () => {
   try {
-    const res = await axios.get('http://localhost:5000/api/co-ao')
+    const res = await axiosAuth.get('http://localhost:5000/api/co-ao')
     coAos.value = res.data
   } catch (err) {
     console.error('❌ Lỗi lấy dữ liệu:', err)
@@ -40,6 +47,7 @@ const fetchCoAos = async () => {
 }
 onMounted(fetchCoAos)
 
+// Lọc Cổ Áo
 const filteredCoAos = computed(() =>
   coAos.value.filter((m) => {
     const ten = m.ten_co_ao?.toLowerCase() || ''
@@ -56,6 +64,7 @@ const filteredCoAos = computed(() =>
   }),
 )
 
+// Modal CRUD
 const openAddModal = () => {
   currentCoAo.value = null
   showModal.value = true
@@ -71,6 +80,7 @@ const resetFilter = () => {
   filters.value = { tenCoAo: '', maCoAo: '', trangThai: '' }
 }
 
+// Lưu Cổ Áo với token
 const saveCoAo = async (data) => {
   try {
     if (!data.ten_co_ao?.trim() || !data.ma_co_ao?.trim()) {
@@ -80,8 +90,8 @@ const saveCoAo = async (data) => {
 
     const payload = { ...data, trang_thai: data.trang_thai === 'Đang sử dụng' ? 1 : 0 }
 
-    if (data.id) await axios.put(`http://localhost:5000/api/co-ao/${data.id}`, payload)
-    else await axios.post('http://localhost:5000/api/co-ao', payload)
+    if (data.id) await axiosAuth.put(`http://localhost:5000/api/co-ao/${data.id}`, payload)
+    else await axiosAuth.post('http://localhost:5000/api/co-ao', payload)
 
     alert('✅ Lưu Cổ Áo thành công!')
     closeModal()
@@ -91,22 +101,25 @@ const saveCoAo = async (data) => {
   }
 }
 
+// Xóa Cổ Áo với token
 const deleteCoAo = async (id) => {
   if (!confirm('Bạn có chắc muốn xóa Cổ Áo này không?')) return
   try {
-    await axios.delete(`http://localhost:5000/api/co-ao/${id}`)
+    await axiosAuth.delete(`http://localhost:5000/api/co-ao/${id}`)
     alert('🗑️ Đã xóa Cổ Áo!')
     fetchCoAos()
   } catch (err) {
     console.error('❌ Lỗi xóa Cổ Áo:', err)
   }
 }
+
+// Chi tiết Cổ Áo
 const showDetail = ref(false)
 const detailCoAo = ref(null)
 
 const openDetailModal = async (id) => {
   try {
-    const res = await axios.get(`http://localhost:5000/api/co-ao/${id}`)
+    const res = await axiosAuth.get(`http://localhost:5000/api/co-ao/${id}`)
     detailCoAo.value = res.data
     showDetail.value = true
   } catch (err) {
@@ -114,6 +127,7 @@ const openDetailModal = async (id) => {
   }
 }
 </script>
+
 
 <style scoped>
 .product-page {
